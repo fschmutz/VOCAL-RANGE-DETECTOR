@@ -1,8 +1,9 @@
 import {
   FACHS, DEMO_SAMPLE, midiName, freqToMidi, fachName, fachBlurb,
-  classifyFromNotes, agreementCopy
+  classifyFromNotes, agreementCopy, explainResult, defaultGroup
 } from './classify.js';
 import { detectLang, saveLang, t } from './i18n.js';
+import { APP_VERSION } from './version.js';
 
 const K_LOW = 36, K_HIGH = 84;
 const WHITE = [0, 2, 4, 5, 7, 9, 11];
@@ -41,7 +42,15 @@ const el = {
   ruleLabel: $('ruleLabel'), pageTitle: $('pageTitle'), mastheadLead: $('mastheadLead'),
   inTuneLbl: $('inTuneLbl'), privacyFoot: $('privacyFoot'), sourceLink: $('sourceLink'),
   footLead: $('footLead'), footRest: $('footRest'), filterSeg: $('filterSeg'),
-  filterAll: $('filterAll'), filterMale: $('filterMale'), filterFemale: $('filterFemale')
+  filterAll: $('filterAll'), filterMale: $('filterMale'), filterFemale: $('filterFemale'),
+  profile: $('profile'), profileGo: $('profileGo'), nameInput: $('nameInput'), ageInput: $('ageInput'),
+  genderSeg: $('genderSeg'), micControls: $('micControls'),
+  fachExplain: $('fachExplain'), updateBanner: $('updateBanner'),
+  updateText: $('updateText'), reloadBtn: $('reloadBtn'), reloadFoot: $('reloadFoot'),
+  profileTag: $('profileTag'), profileTitle: $('profileTitle'), profileHint: $('profileHint'),
+  nameLbl: $('nameLbl'), ageLbl: $('ageLbl'), genderLbl: $('genderLbl'),
+  genderFemale: $('genderFemale'), genderMale: $('genderMale'), genderSkip: $('genderSkip'),
+  profileNeed: $('profileNeed')
 };
 
 let lang = detectLang();
@@ -57,6 +66,8 @@ let lastAnnounced = null;
 let demoMode = false;
 let liveMidi = null;
 let rafFallback = null;
+let profile = { name: '', gender: 'unspecified', age: null };
+let profileDone = false;
 
 function tr(key) { return t(lang, key); }
 
@@ -69,9 +80,27 @@ function applyLang() {
   el.ruleLabel.textContent = tr('ruleLabel');
   el.pageTitle.replaceChildren(tr('titleBefore'), Object.assign(document.createElement('em'), { textContent: tr('titleEm') }), tr('titleAfter'));
   el.mastheadLead.textContent = tr('mastheadLead');
-  if (el.tuner.classList.contains('silent') && stage === 'idle' && !stream) {
+  if (el.tuner.classList.contains('silent') && !stream) {
     el.hz.textContent = tr('waiting');
   }
+
+  if (el.profileTag) {
+    el.profileTag.textContent = tr('profileTag');
+    el.profileTitle.textContent = tr('profileTitle');
+    el.profileHint.textContent = tr('profileHint');
+    el.nameLbl.textContent = tr('nameLbl');
+    el.ageLbl.textContent = tr('ageLbl');
+    el.genderLbl.textContent = tr('genderLbl');
+    el.genderFemale.textContent = tr('genderFemale');
+    el.genderMale.textContent = tr('genderMale');
+    el.genderSkip.textContent = tr('genderSkip');
+    el.profileGo.textContent = tr('profileGo');
+    el.profileNeed.textContent = tr('profileNeed');
+    el.genderSeg.setAttribute('aria-label', tr('genderLbl'));
+  }
+  if (el.updateText) el.updateText.textContent = tr('updateText');
+  if (el.reloadBtn) el.reloadBtn.textContent = tr('reloadLatest');
+  if (el.reloadFoot) el.reloadFoot.textContent = tr('reloadLatest');
   el.start.textContent = tr('startMic');
   el.reset.textContent = tr('reset');
   if (el.save) el.save.textContent = tr('saveNote');
@@ -354,6 +383,7 @@ function renderResult() {
   el.fachAgree.textContent = agreementCopy(r, lang);
   el.fachAgree.classList.toggle('disagree', !r.agree);
   el.fachBlurb.textContent = fachBlurb(top, lang);
+  if (el.fachExplain) el.fachExplain.textContent = explainResult(r, profile, lang);
 
   el.alts.replaceChildren();
   const rest = r.scored.filter((x) => x.f.id !== top.id).slice(0, 3);
@@ -398,6 +428,77 @@ function fillKeys(node) {
     node.appendChild(d);
   }
 }
+
+function showCapture() {
+  profileDone = true;
+  if (el.profile) el.profile.classList.add('hide');
+  el.tuner.classList.remove('hide');
+  if (el.micControls) el.micControls.classList.remove('hide');
+}
+
+function readProfile() {
+  const name = (el.nameInput && el.nameInput.value || '').trim().slice(0, 40);
+  const ageRaw = el.ageInput && el.ageInput.value;
+  const age = ageRaw === '' || ageRaw == null ? null : Number(ageRaw);
+  return {
+    name,
+    gender: profile.gender,
+    age: Number.isFinite(age) && age >= 6 && age <= 100 ? Math.round(age) : null
+  };
+}
+
+function applyGender(g) {
+  profile.gender = g;
+  if (el.genderSeg) {
+    el.genderSeg.querySelectorAll('button').forEach((b) =>
+      b.setAttribute('aria-pressed', String(b.dataset.g === g)));
+  }
+}
+
+function submitProfile() {
+  profile = readProfile();
+  if (profile.age == null) {
+    if (el.profileNeed) el.profileNeed.textContent = tr('profileNeedAge');
+    if (el.ageInput) el.ageInput.focus();
+    return;
+  }
+  group = defaultGroup(profile.gender);
+  if (el.filterSeg) {
+    el.filterSeg.querySelectorAll('button').forEach((b) =>
+      b.setAttribute('aria-pressed', String(b.dataset.g === group)));
+  }
+  showCapture();
+}
+
+async function hardReload() {
+  if (el.reloadBtn) el.reloadBtn.textContent = tr('reloadDone');
+  if (el.reloadFoot) el.reloadFoot.textContent = tr('reloadDone');
+  try {
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.unregister()));
+    }
+    if (window.caches) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    }
+  } catch (_) { /* still reload */ }
+  const u = new URL(location.href);
+  u.searchParams.set('v', APP_VERSION);
+  location.replace(u.toString());
+}
+
+async function checkVersion() {
+  try {
+    const r = await fetch('version.json?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return;
+    const v = await r.json();
+    if (v && v.version && v.version !== APP_VERSION && el.updateBanner) {
+      el.updateBanner.classList.remove('hide');
+    }
+  } catch (_) { /* offline */ }
+}
+
 function drawKeyboard() {
   fillKeys(el.keys);
   fillKeys(el.liveKeys);
@@ -456,6 +557,15 @@ el.filterSeg.querySelectorAll('button').forEach((b) => {
     if (stage === 'result') renderResult();
   });
 });
+
+if (el.genderSeg) {
+  el.genderSeg.querySelectorAll('button').forEach((b) => {
+    b.addEventListener('click', () => applyGender(b.dataset.g));
+  });
+}
+if (el.profileGo) el.profileGo.addEventListener('click', submitProfile);
+if (el.reloadBtn) el.reloadBtn.addEventListener('click', hardReload);
+if (el.reloadFoot) el.reloadFoot.addEventListener('click', hardReload);
 el.langEn.addEventListener('click', () => { lang = 'en'; saveLang(lang); applyLang(); });
 el.langFr.addEventListener('click', () => { lang = 'fr'; saveLang(lang); applyLang(); });
 
@@ -464,12 +574,18 @@ applyLang();
 
 if (/(?:^|[?&])demo(?:|=1)(?:&|$)/.test(location.search)) {
   demoMode = true;
+  profile = { name: 'Demo', gender: 'male', age: 34 };
+  group = 'lower';
   lowNotes = DEMO_SAMPLE.lowNotes.slice();
   highNotes = DEMO_SAMPLE.highNotes.slice();
   holds = DEMO_SAMPLE.holds.slice();
+  showCapture();
   el.reset.classList.remove('hide');
   setStage('result');
 }
+
+checkVersion();
+
 
 window.addEventListener('pagehide', stopAll);
 window.addEventListener('beforeunload', stopAll);

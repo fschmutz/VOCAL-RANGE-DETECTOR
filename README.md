@@ -2,7 +2,7 @@
 
 **Sing two notes. See a starting Fach — range plus tessitura, not a fake percent.**
 
-Open the microphone, hold your lowest note, then your highest. Pitch is read in an AudioWorklet in this tab. Nothing is uploaded.
+First: name, gender, age (stays in the tab). Then open the microphone, hold your lowest note, then your highest. Pitch is read in an AudioWorklet in this tab. Nothing is uploaded.
 
 [![Live demo](https://img.shields.io/badge/live-fschmutz.github.io-C9962F?style=for-the-badge)](https://fschmutz.github.io/vocal-range-detector/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-EFE7DA?style=for-the-badge)](LICENSE)
@@ -37,7 +37,7 @@ Open the microphone, hold your lowest note, then your highest. Pitch is read in 
 | Mezzo-soprano | A3 – A5 |
 | Soprano | C4 – C6 |
 
-If range and tessitura point at different types, the page says so and follows tessitura.
+If range and tessitura point at different types, the page says so and follows tessitura. Age and gender change the explanation (a changing voice is not a finished Fach). A **Reload latest version** button unregisters the service worker when a new `version.json` is on the server.
 
 ## How pitch is read
 

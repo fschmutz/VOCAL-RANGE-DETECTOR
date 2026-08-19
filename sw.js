@@ -1,4 +1,4 @@
-const CACHE = 'fach-v2';
+const CACHE = 'fach-v3';
 const SHELL = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const SHELL = [
   './js/classify.js',
   './js/i18n.js',
   './js/pitch-worklet.js',
+  './js/version.js',
   './favicon.svg',
   './manifest.webmanifest',
   './fonts/R70BjzAei_CDNLfgZxrW6wrZOF2WX5KZmA.woff2',
@@ -38,11 +39,16 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.pathname.endsWith('/version.json')) {
+    event.respondWith(fetch(req, { cache: 'no-store' }).catch(() => caches.match(req)));
+    return;
+  }
   event.respondWith(
     caches.match(req).then((hit) => {
       if (hit) return hit;
       return fetch(req).then((res) => {
-        if (res && res.ok && new URL(req.url).origin === self.location.origin) {
+        if (res && res.ok && url.origin === self.location.origin) {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(req, copy));
         }

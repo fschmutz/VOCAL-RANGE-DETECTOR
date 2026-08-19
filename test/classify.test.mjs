@@ -76,3 +76,30 @@ test('relative likelihoods are labelled relative and sum to ~1', () => {
   assert.equal(r.closest.name, 'Baritone');
   assert.ok(r.scored[0].d <= r.scored[1].d);
 });
+
+import { explainResult, defaultGroup, ageBand } from '../js/classify.js';
+
+test('defaultGroup follows gender', () => {
+  assert.equal(defaultGroup('male'), 'lower');
+  assert.equal(defaultGroup('female'), 'upper');
+  assert.equal(defaultGroup('unspecified'), 'all');
+});
+
+test('ageBand buckets', () => {
+  assert.equal(ageBand(10), 'child');
+  assert.equal(ageBand(14), 'changing');
+  assert.equal(ageBand(18), 'settling');
+  assert.equal(ageBand(34), 'adult');
+  assert.equal(ageBand(70), 'older');
+});
+
+test('explainResult names the person and flags a changing voice', () => {
+  const r = classify({ rangeLow: 45, rangeHigh: 69, tessitura: 57, group: 'lower' });
+  const copy = explainResult(r, { name: 'Falco', gender: 'male', age: 14 }, 'en');
+  assert.match(copy, /Falco/);
+  assert.match(copy, /changing/i);
+  assert.match(copy, /Baritone/);
+  const fr = explainResult(r, { name: 'Falco', gender: 'male', age: 14 }, 'fr');
+  assert.match(fr, /Falco/);
+  assert.match(fr, /mue/);
+});

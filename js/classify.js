@@ -199,3 +199,68 @@ export function classifyFromNotes({ lowNotes, highNotes, holds, group = 'all' })
   result.stability = feat.stability;
   return result;
 }
+
+
+export function ageBand(age) {
+  if (age == null || !Number.isFinite(age)) return 'unknown';
+  if (age < 12) return 'child';
+  if (age < 17) return 'changing';
+  if (age < 20) return 'settling';
+  if (age >= 60) return 'older';
+  return 'adult';
+}
+
+export function defaultGroup(gender) {
+  if (gender === 'male') return 'lower';
+  if (gender === 'female') return 'upper';
+  return 'all';
+}
+
+/** Extra copy that uses name / gender / age. Does not change the score. */
+export function explainResult(result, profile, lang = 'en') {
+  const fr = lang === 'fr';
+  const name = String((profile && profile.name) || '').trim();
+  const gender = (profile && profile.gender) || 'unspecified';
+  const age = profile && profile.age;
+  const band = ageBand(age);
+  const type = fachName(result.closest, lang);
+  const parts = [];
+
+  if (name) {
+    parts.push(fr ? `${name}, lecture pour vous.` : `${name}, this is your reading.`);
+  }
+
+  if (band === 'child') {
+    parts.push(fr
+      ? `À ${age} ans, les étiquettes d’adulte (soprano, ténor…) sont un croquis, pas un Fach. La voix va encore beaucoup bouger.`
+      : `At ${age}, adult labels (soprano, tenor…) are a sketch, not a Fach. The voice will move a lot.`);
+  } else if (band === 'changing') {
+    parts.push(fr
+      ? `À ${age} ans la voix est souvent en mue. Ce que vous tenez aujourd’hui peut être un autre type dans un an.`
+      : `At ${age} the voice is often still changing. What you hold today can be another type in a year.`);
+  } else if (band === 'settling' && gender === 'male') {
+    parts.push(fr
+      ? `Vers ${age} ans une voix d’homme n’est pas encore figée. Le grave peut encore descendre.`
+      : `Around ${age} a male voice is not finished. The bottom can still drop.`);
+  } else if (band === 'older') {
+    parts.push(fr
+      ? `Après 60 ans l’ambitus se rétrécit souvent. C’est l’instrument d’aujourd’hui, pas celui d’il y a vingt ans.`
+      : `After 60 the range often narrows. This is today’s instrument, not twenty years ago.`);
+  }
+
+  if (gender === 'male' && result.closest.group === 'upper') {
+    parts.push(fr
+      ? `En voix d’homme, un ambitus aussi aigu se lit plutôt côté contre-ténor / tête, pas comme un soprano de plateau.`
+      : `On a male voice, a range this high reads as countertenor / head voice, not as a stage soprano.`);
+  } else if (gender === 'female' && result.closest.group === 'lower' && result.closest.id !== 'countertenor') {
+    parts.push(fr
+      ? `En voix de femme, un grave aussi bas se situe plutôt côté contralto que baryton de plateau.`
+      : `On a female voice, a bottom this low sits in contralto territory, not stage baritone.`);
+  }
+
+  parts.push(agreementCopy(result, lang));
+  if (name) {
+    parts.push(fr ? `Type le plus proche pour ${name} : ${type}.` : `Closest type for ${name}: ${type}.`);
+  }
+  return parts.join(' ');
+}

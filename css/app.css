@@ -393,3 +393,24 @@ button{font-family:var(--body);font-size:14px;cursor:pointer;border-radius:2px;t
 .live-keys .wk{height:48px}
 .live-keys .bk{height:30px}
 .tuner{overflow:visible}
+
+.update{
+  display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;
+  border:1px solid var(--brass);background:rgba(201,150,47,.1);
+  padding:12px 14px;margin-bottom:18px;border-radius:3px
+}
+.update span{font-size:14px;color:var(--ivory)}
+.profile-grid{display:grid;grid-template-columns:1fr 8rem;gap:14px;margin-top:18px}
+@media(max-width:520px){.profile-grid{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:6px;margin-top:14px}
+.field-label,.field span{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--ivory-dim)}
+.field input{
+  background:rgba(239,231,218,.05);border:1px solid var(--line);color:var(--ivory);
+  font-family:var(--body);font-size:16px;padding:10px 12px;border-radius:2px
+}
+.field input:focus{border-color:var(--brass);outline:none}
+.explain{max-width:52ch;margin:16px auto 0;font-size:14.5px;color:var(--ivory);line-height:1.55}
+.linkish{
+  background:none;border:none;color:var(--brass);padding:0;font-size:12.5px;
+  font-family:var(--body);text-decoration:underline;cursor:pointer
+}

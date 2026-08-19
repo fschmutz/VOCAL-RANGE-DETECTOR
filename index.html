@@ -32,6 +32,11 @@
 <noscript><p class="err noscript-msg">This page needs JavaScript to read the microphone.</p></noscript>
 <div class="wrap">
 
+  <div class="update hide" id="updateBanner" role="status">
+    <span id="updateText">A new version is on the server.</span>
+    <button type="button" class="btn" id="reloadBtn">Reload latest version</button>
+  </div>
+
   <header class="masthead">
     <div class="lang" role="group" aria-label="Language">
       <button type="button" id="langEn" aria-pressed="true">EN</button>
@@ -42,7 +47,37 @@
     <p id="mastheadLead">Sing your lowest note, then your highest. This reads the pitch from your microphone and places your range on the classical voice-type chart.</p>
   </header>
 
-  <section class="tuner silent" id="tuner">
+  <section class="stage" id="profile">
+    <div class="stage-head">
+      <span class="tag" id="profileTag">Before we listen</span>
+      <h2 id="profileTitle">A few facts</h2>
+    </div>
+    <p class="hint" id="profileHint">Name, gender and age stay in this tab. They change how the result is explained — a changing voice is not a finished Fach.</p>
+    <div class="profile-grid">
+      <label class="field">
+        <span id="nameLbl">Name</span>
+        <input type="text" id="nameInput" name="name" autocomplete="given-name" maxlength="40">
+      </label>
+      <label class="field">
+        <span id="ageLbl">Age</span>
+        <input type="number" id="ageInput" name="age" min="6" max="100" inputmode="numeric">
+      </label>
+    </div>
+    <div class="field">
+      <span class="field-label" id="genderLbl">Gender</span>
+      <div class="seg" id="genderSeg" role="group" aria-label="Gender">
+        <button type="button" data-g="female" aria-pressed="false" id="genderFemale">Female</button>
+        <button type="button" data-g="male" aria-pressed="false" id="genderMale">Male</button>
+        <button type="button" data-g="unspecified" aria-pressed="true" id="genderSkip">Prefer not to say</button>
+      </div>
+    </div>
+    <div class="controls controls-left">
+      <button type="button" class="btn" id="profileGo">Continue</button>
+    </div>
+    <p class="hint" id="profileNeed">Choose a gender to continue. Age helps a lot. Name is optional.</p>
+  </section>
+
+  <section class="tuner silent hide" id="tuner">
     <div class="readout">
       <div class="note-name" id="noteName">—</div>
       <div class="note-oct" id="noteOct"></div>
@@ -65,7 +100,7 @@
     <div class="live-keys wrap-keys" id="liveKeys" aria-hidden="true"></div>
   </section>
 
-  <div class="controls">
+  <div class="controls hide" id="micControls">
     <button type="button" class="btn" id="startBtn">Turn on the microphone</button>
     <button type="button" class="btn-ghost hide" id="resetBtn">Start over</button>
   </div>
@@ -103,6 +138,7 @@
       <p class="span" id="fachSpan"></p>
       <p class="agree" id="fachAgree"></p>
       <p class="blurb" id="fachBlurb"></p>
+      <p class="explain" id="fachExplain"></p>
     </div>
 
     <p class="relative-hint" id="relativeHint">Runners-up (distance · relative likelihood, not a probability)</p>
@@ -183,6 +219,7 @@
   <footer class="site-foot">
     <span id="privacyFoot">Audio stays in this tab. Nothing is uploaded.</span>
     <a id="sourceLink" href="https://github.com/fschmutz/vocal-range-detector">Source on GitHub</a>
+    <button type="button" class="linkish" id="reloadFoot">Reload latest version</button>
   </footer>
 </div>
 <script type="module" src="js/app.js"></script>
