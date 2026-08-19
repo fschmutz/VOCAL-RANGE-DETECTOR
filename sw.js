@@ -1,4 +1,4 @@
-const CACHE = 'fach-v3';
+const CACHE = 'fach-v4';
 const SHELL = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const SHELL = [
   './js/classify.js',
   './js/i18n.js',
   './js/pitch-worklet.js',
+  './js/timbre.js',
   './js/version.js',
   './favicon.svg',
   './manifest.webmanifest',

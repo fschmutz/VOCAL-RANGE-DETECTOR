@@ -68,6 +68,8 @@ export const STR = {
     updateText: 'A new version is on the server.',
     reloadLatest: 'Reload latest version',
     reloadDone: 'Reloading…',
+    passaggioLabel: 'passaggio',
+    formantsLabel: 'formants',
     noscript: 'This page needs JavaScript to read the microphone.'
   },
   fr: {
@@ -137,6 +139,8 @@ export const STR = {
     updateText: 'Une nouvelle version est sur le serveur.',
     reloadLatest: 'Recharger la dernière version',
     reloadDone: 'Rechargement…',
+    passaggioLabel: 'passaggio',
+    formantsLabel: 'formants',
     noscript: 'Cette page a besoin de JavaScript pour lire le microphone.'
   }
 };

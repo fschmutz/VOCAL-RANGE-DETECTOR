@@ -2,6 +2,7 @@ import {
   FACHS, DEMO_SAMPLE, midiName, freqToMidi, fachName, fachBlurb,
   classifyFromNotes, agreementCopy, explainResult, defaultGroup
 } from './classify.js';
+import { lpcFormants } from './timbre.js';
 import { detectLang, saveLang, t } from './i18n.js';
 import { APP_VERSION } from './version.js';
 
@@ -33,7 +34,7 @@ const el = {
   err: $('err'), stage: $('stage'), stageTag: $('stageTag'), stageTitle: $('stageTitle'),
   stageHint: $('stageHint'), holdBar: $('holdBar'), holdLabel: $('holdLabel'),
   chips: $('chips'), next: $('nextBtn'), clear: $('clearBtn'), result: $('result'),
-  fachName: $('fachName'), fachSpan: $('fachSpan'), fachBlurb: $('fachBlurb'),
+  fachName: $('fachName'), fachSpan: $('fachSpan'), fachTimbre: $('fachTimbre'), fachBlurb: $('fachBlurb'),
   fachAgree: $('fachAgree'), eyebrow: $('eyebrow'), relativeHint: $('relativeHint'),
   alts: $('alts'), bands: $('bands'), keys: $('keys'),
   userband: $('userband'), capL: $('capL'), capR: $('capR'),
@@ -66,6 +67,8 @@ let lastAnnounced = null;
 let demoMode = false;
 let liveMidi = null;
 let rafFallback = null;
+let timbreFrames = [];
+let lastTimbre = null;
 let profile = { name: '', gender: 'unspecified', age: null };
 let profileDone = false;
 
@@ -185,7 +188,7 @@ async function start() {
   if (ctx.state === 'suspended') await ctx.resume();
   const src = ctx.createMediaStreamSource(stream);
   hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 52; hp.Q.value = 0.7;
-  lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = 0.7;
+  lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 5000; lp.Q.value = 0.7;
   mute = ctx.createGain(); mute.gain.value = 0;
   let usedWorklet = false;
   try {
@@ -263,6 +266,17 @@ function onPitch(data, ts) {
   highlightNow(near);
 
   liveMidi = near;
+  lastTimbre = {
+    m: midi,
+    f1: data.f1 || 0,
+    f2: data.f2 || 0,
+    c: data.centroid || 0,
+    h1h2: data.h1h2
+  };
+  if ((stage === 'low' || stage === 'high') && lastTimbre.c) {
+    timbreFrames.push(lastTimbre);
+    if (timbreFrames.length > 900) timbreFrames.splice(0, timbreFrames.length - 900);
+  }
   if (el.save) el.save.disabled = !(stage === 'low' || stage === 'high');
   if (stage === 'low' || stage === 'high') trackHold(ts, midi);
 }
@@ -368,7 +382,7 @@ function clampMidiClass(m) {
 }
 
 function renderResult() {
-  const r = classifyFromNotes({ lowNotes, highNotes, holds, group });
+  const r = classifyFromNotes({ lowNotes, highNotes, holds, group, timbreFrames });
   const low = r.rangeLow;
   const high = r.rangeHigh;
   const semis = high - low;
@@ -380,6 +394,12 @@ function renderResult() {
     semis + ' ' + tr('notesWord') + ' (' + (semis / 12).toFixed(1) + ' ' + tr('octavesWord') + ')   ·   ' +
     tr('tessituraLabel') + ' ' + midiName(r.tessitura) + '   ·   ' +
     tr('stabilityLabel') + ' ±' + r.stability.toFixed(1) + ' st';
+  if (el.fachTimbre) {
+    const bits = [];
+    if (r.passaggio != null) bits.push(tr('passaggioLabel') + ' ' + midiName(r.passaggio));
+    if (r.f1 != null) bits.push(tr('formantsLabel') + ' F1 ' + Math.round(r.f1) + (r.f2 ? ' / F2 ' + Math.round(r.f2) : ''));
+    el.fachTimbre.textContent = bits.join('   ·   ');
+  }
   el.fachAgree.textContent = agreementCopy(r, lang);
   el.fachAgree.classList.toggle('disagree', !r.agree);
   el.fachBlurb.textContent = fachBlurb(top, lang);
@@ -516,7 +536,7 @@ function paintRange(low, high) {
 }
 
 function resetSession() {
-  lowNotes = []; highNotes = []; holds = []; holdSamples = [];
+  lowNotes = []; highNotes = []; holds = []; holdSamples = []; timbreFrames = []; lastTimbre = null;
   stopAll();
   el.stage.classList.add('hide');
   el.result.classList.add('hide');
@@ -579,6 +599,7 @@ if (/(?:^|[?&])demo(?:|=1)(?:&|$)/.test(location.search)) {
   lowNotes = DEMO_SAMPLE.lowNotes.slice();
   highNotes = DEMO_SAMPLE.highNotes.slice();
   holds = DEMO_SAMPLE.holds.slice();
+  timbreFrames = (DEMO_SAMPLE.timbreFrames || []).slice();
   showCapture();
   el.reset.classList.remove('hide');
   setStage('result');
@@ -626,7 +647,8 @@ function fallbackDetect(buf, sr) {
   if (aa !== 0) tt = tt - bb / (2 * aa);
   const f = sr / tt;
   if (!isFinite(f) || f < 55 || f > 1350 || chosen[1] < 0.68) return { f: -1, clarity: chosen[1], rms, uncertain: false };
-  return { f, clarity: chosen[1], rms, uncertain: false };
+  const fo = lpcFormants(buf, sr);
+  return { f, clarity: chosen[1], rms, uncertain: false, f1: fo.f1, f2: fo.f2, centroid: 0, h1h2: 0 };
 }
 
 if ('serviceWorker' in navigator) {

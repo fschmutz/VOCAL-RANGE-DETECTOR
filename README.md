@@ -54,6 +54,10 @@ No CREPE, no FCPE, no ONNX. A 20–40 MB neural model would need `connect-src`, 
 
 WASM was skipped on purpose — AudioWorklet + dual vote is the bar; a wasm32 McLeod would be extra speed, not extra truth.
 
+## Formants and passaggio
+
+On the same hop as pitch, the worklet runs LPC (order 14) for F1/F2 and a spectral centroid. A climb of ≥ 8 semitones with a centroid (or H1−H2) jump is the estimated **passaggio**. Those two features are a *colour* on the score, not a replacement for tessitura. Vowel still outweighs Fach — the copy says so.
+
 ## How classification works
 
 ```

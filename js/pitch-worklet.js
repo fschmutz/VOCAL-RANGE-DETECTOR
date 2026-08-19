@@ -57,6 +57,9 @@ class PitchProcessor extends AudioWorkletProcessor {
     this.mag = new Float32Array(DS >> 1);
     this.lastF = -1;
     this.flip = 0;
+    this.lpcRe = new Float32Array(512);
+    this.lpcIm = new Float32Array(512);
+    this.pre = new Float32Array(DS);
   }
 
   rmsOf(buf) {
@@ -137,6 +140,84 @@ class PitchProcessor extends AudioWorkletProcessor {
     return (bestK * sr) / N;
   }
 
+
+  centroidFromMag(sr) {
+    const mag = this.mag, n = this.ds.length;
+    let num = 0, den = 0;
+    for (let k = 1; k < mag.length; k++) {
+      const f = (k * sr) / n;
+      if (f > 5000) break;
+      num += f * mag[k];
+      den += mag[k];
+    }
+    return den > 1e-9 ? num / den : 0;
+  }
+
+  h1h2FromMag(f0, sr) {
+    const mag = this.mag, n = this.ds.length;
+    const bin = (f) => Math.round((f * n) / sr);
+    const at = (b) => {
+      let s = 0, c = 0;
+      for (let k = Math.max(1, b - 1); k <= Math.min(mag.length - 1, b + 1); k++) { s += mag[k]; c++; }
+      return c ? s / c : 0;
+    };
+    const a1 = at(bin(f0)), a2 = at(bin(2 * f0));
+    if (!(a1 > 0) || !(a2 > 0)) return 0;
+    return 20 * Math.log10(a1 / a2);
+  }
+
+  lpcFormants(buf, sr) {
+    const n = buf.length, p = 14;
+    const x = this.pre;
+    x[0] = buf[0];
+    for (let i = 1; i < n; i++) x[i] = buf[i] - 0.97 * buf[i - 1];
+    const r = new Float32Array(p + 1);
+    for (let lag = 0; lag <= p; lag++) {
+      let s = 0;
+      for (let i = 0; i < n - lag; i++) s += x[i] * x[i + lag];
+      r[lag] = s;
+    }
+    const a = new Float32Array(p + 1);
+    const tmp = new Float32Array(p + 1);
+    let e = r[0];
+    if (!(e > 1e-12)) return { f1: 0, f2: 0 };
+    for (let i = 1; i <= p; i++) {
+      let acc = r[i];
+      for (let j = 1; j < i; j++) acc -= a[j] * r[i - j];
+      const k = acc / e;
+      tmp[i] = k;
+      for (let j = 1; j < i; j++) tmp[j] = a[j] - k * a[i - j];
+      for (let j = 1; j <= i; j++) a[j] = tmp[j];
+      e *= Math.max(1e-8, 1 - k * k);
+    }
+    const N = 512;
+    const re = this.lpcRe, im = this.lpcIm;
+    re.fill(0); im.fill(0);
+    re[0] = 1;
+    for (let i = 1; i <= p; i++) re[i] = -a[i];
+    fftRadix2(re, im);
+    const mag = new Float32Array(N >> 1);
+    for (let k = 0; k < mag.length; k++) {
+      const d = Math.hypot(re[k], im[k]);
+      mag[k] = d > 1e-12 ? 1 / d : 0;
+    }
+    const peaks = [];
+    for (let k = 2; k < mag.length - 2; k++) {
+      if (mag[k] > mag[k - 1] && mag[k] >= mag[k + 1]) {
+        peaks.push([(k * sr) / N, mag[k]]);
+      }
+    }
+    peaks.sort((u, v) => v[1] - u[1]);
+    let f1 = 0, f2 = 0;
+    for (const [hz] of peaks) {
+      if (!f1 && hz >= 180 && hz <= 1100) f1 = hz;
+    }
+    for (const [hz] of peaks) {
+      if (f1 && hz >= f1 + 250 && hz <= 3200) { f2 = hz; break; }
+    }
+    return { f1, f2 };
+  }
+
   hysteresis(f) {
     if (this.lastF > 0 && f > 0) {
       const r = f / this.lastF;
@@ -188,7 +269,13 @@ class PitchProcessor extends AudioWorkletProcessor {
       else if (Math.abs(r - 0.5) < 0.1) f = ns.f * 2;
     }
     f = this.hysteresis(f);
-    this.port.postMessage({ f, clarity: ns.clarity, rms, uncertain: false, hps });
+    const cent = this.centroidFromMag(sr);
+    const hh = this.h1h2FromMag(f, sr);
+    const fo = this.lpcFormants(ds, sr);
+    this.port.postMessage({
+      f, clarity: ns.clarity, rms, uncertain: false, hps,
+      f1: fo.f1, f2: fo.f2, centroid: cent, h1h2: hh
+    });
   }
 
   process(inputs) {

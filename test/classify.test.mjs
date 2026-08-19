@@ -103,3 +103,40 @@ test('explainResult names the person and flags a changing voice', () => {
   assert.match(fr, /Falco/);
   assert.match(fr, /mue/);
 });
+
+import { lpcFormants, findPassaggio } from '../js/timbre.js';
+
+test('LPC recovers two resonances of a synthetic ah', () => {
+  const sr = 16000, n = 2048, f0 = 120, F1 = 700, F2 = 1200;
+  const buf = new Float32Array(n);
+  for (let i = 0; i < n; i++) {
+    let s = 0;
+    for (let h = 1; h <= 30; h++) {
+      const f = f0 * h;
+      const e = Math.exp(-0.5 * ((f - F1) / 90) ** 2) + 0.8 * Math.exp(-0.5 * ((f - F2) / 130) ** 2);
+      s += e * Math.sin(2 * Math.PI * f * i / sr);
+    }
+    buf[i] = s;
+  }
+  const r = lpcFormants(buf, sr);
+  assert.ok(r.f1 != null && Math.abs(r.f1 - F1) < 150, `F1 ${r.f1}`);
+  assert.ok(r.f2 != null && Math.abs(r.f2 - F2) < 220, `F2 ${r.f2}`);
+});
+
+test('findPassaggio picks the centroid jump', () => {
+  const frames = [];
+  for (let m = 50; m <= 70; m++) {
+    const c = m < 64 ? 800 : 1400;
+    for (let i = 0; i < 4; i++) frames.push({ m, c, f1: 700, h1h2: m < 64 ? 8 : 1 });
+  }
+  const p = findPassaggio(frames);
+  assert.equal(p, 64);
+});
+
+test('passaggio near E4 pulls baritone over tenor on a shared range', () => {
+  const tenorish = classify({
+    rangeLow: 48, rangeHigh: 70, tessitura: 57, group: 'lower',
+    passaggio: 64, f1: 670
+  });
+  assert.equal(tenorish.closest.name, 'Baritone');
+});
