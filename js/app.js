@@ -36,7 +36,7 @@ const el = {
   fachAgree: $('fachAgree'), eyebrow: $('eyebrow'), relativeHint: $('relativeHint'),
   alts: $('alts'), bands: $('bands'), keys: $('keys'),
   userband: $('userband'), capL: $('capL'), capR: $('capR'),
-  redoLow: $('redoLow'), redoHigh: $('redoHigh'),
+  redoLow: $('redoLow'), redoHigh: $('redoHigh'), save: $('saveBtn'), liveKeys: $('liveKeys'),
   langEn: $('langEn'), langFr: $('langFr'),
   ruleLabel: $('ruleLabel'), pageTitle: $('pageTitle'), mastheadLead: $('mastheadLead'),
   inTuneLbl: $('inTuneLbl'), privacyFoot: $('privacyFoot'), sourceLink: $('sourceLink'),
@@ -55,6 +55,8 @@ let holdSamples = [];
 let lastSaved = 0;
 let lastAnnounced = null;
 let demoMode = false;
+let liveMidi = null;
+let rafFallback = null;
 
 function tr(key) { return t(lang, key); }
 
@@ -72,6 +74,7 @@ function applyLang() {
   }
   el.start.textContent = tr('startMic');
   el.reset.textContent = tr('reset');
+  if (el.save) el.save.textContent = tr('saveNote');
   el.inTuneLbl.textContent = tr('inTune');
   el.clear.textContent = tr('clearNotes');
   el.eyebrow.textContent = tr('closest');
@@ -126,6 +129,8 @@ function silentTuner(listening) {
   setNeedle(0, false);
   highlightNow(null);
   lastAnnounced = null;
+  liveMidi = null;
+  if (el.save) el.save.disabled = true;
 }
 
 async function start() {
@@ -135,10 +140,6 @@ async function start() {
     lowNotes = [];
     highNotes = [];
     holds = [];
-  }
-  if (!window.AudioWorkletNode) {
-    showErr(tr('errNoWorklet'));
-    return;
   }
   try {
     stream = await navigator.mediaDevices.getUserMedia({
@@ -153,20 +154,36 @@ async function start() {
   }
   ctx = new (window.AudioContext || window.webkitAudioContext)();
   if (ctx.state === 'suspended') await ctx.resume();
-  try {
-    await ctx.audioWorklet.addModule(new URL('./pitch-worklet.js', import.meta.url));
-  } catch (e) {
-    showErr(tr('errNoWorklet'));
-    stopAll();
-    return;
-  }
   const src = ctx.createMediaStreamSource(stream);
   hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 52; hp.Q.value = 0.7;
   lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = 0.7;
-  worklet = new AudioWorkletNode(ctx, 'pitch-processor');
   mute = ctx.createGain(); mute.gain.value = 0;
-  src.connect(hp); hp.connect(lp); lp.connect(worklet); worklet.connect(mute); mute.connect(ctx.destination);
-  worklet.port.onmessage = (ev) => onPitch(ev.data, performance.now());
+  let usedWorklet = false;
+  try {
+    await ctx.audioWorklet.addModule(new URL('./pitch-worklet.js', import.meta.url));
+    worklet = new AudioWorkletNode(ctx, 'pitch-processor');
+    src.connect(hp); hp.connect(lp); lp.connect(worklet); worklet.connect(mute); mute.connect(ctx.destination);
+    worklet.port.onmessage = (ev) => onPitch(ev.data, performance.now());
+    usedWorklet = true;
+  } catch (e) {
+    usedWorklet = false;
+  }
+  if (!usedWorklet) {
+    // CSP / older engine: keep the app usable with an AnalyserNode fallback.
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 4096;
+    src.connect(hp); hp.connect(lp); lp.connect(analyser);
+    analyser.connect(mute); mute.connect(ctx.destination);
+    const raw = new Float32Array(4096);
+    const dec = new Float32Array(2048);
+    const loop = (ts) => {
+      rafFallback = requestAnimationFrame(loop);
+      analyser.getFloatTimeDomainData(raw);
+      for (let i = 0; i < 2048; i++) dec[i] = 0.5 * (raw[2 * i] + raw[2 * i + 1]);
+      onPitch(fallbackDetect(dec, ctx.sampleRate / 2), ts);
+    };
+    rafFallback = requestAnimationFrame(loop);
+  }
 
   el.start.classList.add('hide');
   el.reset.classList.remove('hide');
@@ -174,6 +191,7 @@ async function start() {
 }
 
 function stopAll() {
+  if (rafFallback) { cancelAnimationFrame(rafFallback); rafFallback = null; }
   if (worklet) {
     try { worklet.port.onmessage = null; worklet.disconnect(); } catch (_) {}
   }
@@ -215,11 +233,8 @@ function onPitch(data, ts) {
   setNeedle(cents, true);
   highlightNow(near);
 
-  if (data.uncertain) {
-    holdSamples.length = 0;
-    setHold(0);
-    return;
-  }
+  liveMidi = near;
+  if (el.save) el.save.disabled = !(stage === 'low' || stage === 'high');
   if (stage === 'low' || stage === 'high') trackHold(ts, midi);
 }
 
@@ -229,10 +244,15 @@ function trackHold(ts, midi) {
   const span = holdSamples.length ? ts - holdSamples[0].t : 0;
   let lo = 99, hi = -99;
   for (const s of holdSamples) { if (s.m < lo) lo = s.m; if (s.m > hi) hi = s.m; }
-  const steady = holdSamples.length >= 6 && (hi - lo) < 0.9;
-  if (!steady) { holdSamples = holdSamples.slice(-2); setHold(0); return; }
-  setHold(Math.min(1, span / 750));
-  if (span >= 750 && ts - lastSaved > 700) {
+  // Vibrato and untrained pitch wander ~1–2 st. 0.9 st was a brick wall.
+  const steady = holdSamples.length >= 4 && (hi - lo) < 2.4;
+  if (!steady) {
+    holdSamples = holdSamples.slice(-5);
+    setHold(0);
+    return;
+  }
+  setHold(Math.min(1, span / 420));
+  if (span >= 420 && ts - lastSaved > 380) {
     const sorted = holdSamples.map((s) => s.m).sort((a, b) => a - b);
     const med = sorted[Math.floor(sorted.length / 2)];
     for (const s of holdSamples) holds.push(s.m);
@@ -241,6 +261,16 @@ function trackHold(ts, midi) {
     holdSamples.length = 0;
     setHold(0);
   }
+}
+
+function saveLive() {
+  if (liveMidi == null) return;
+  if (stage !== 'low' && stage !== 'high') return;
+  holds.push(liveMidi);
+  save(liveMidi);
+  lastSaved = performance.now();
+  holdSamples.length = 0;
+  setHold(0);
 }
 
 function save(m) {
@@ -358,20 +388,24 @@ function renderResult() {
   paintRange(low, high);
 }
 
-function drawKeyboard() {
-  el.keys.replaceChildren();
+function fillKeys(node) {
+  if (!node) return;
+  node.replaceChildren();
   for (let m = K_LOW; m <= K_HIGH; m++) {
     const d = document.createElement('div');
     d.className = (isWhite(m) ? 'wk' : 'bk') + ' key-' + m;
     d.dataset.midi = String(m);
-    el.keys.appendChild(d);
+    node.appendChild(d);
   }
 }
+function drawKeyboard() {
+  fillKeys(el.keys);
+  fillKeys(el.liveKeys);
+}
 function highlightNow(midi) {
-  el.keys.querySelectorAll('.now').forEach((k) => k.classList.remove('now'));
+  document.querySelectorAll('.keys .now, .live-keys .now').forEach((k) => k.classList.remove('now'));
   if (midi === null) return;
-  const k = el.keys.querySelector('[data-midi="' + midi + '"]');
-  if (k) k.classList.add('now');
+  document.querySelectorAll('[data-midi="' + midi + '"]').forEach((k) => k.classList.add('now'));
 }
 function paintRange(low, high) {
   for (const k of el.keys.children) {
@@ -395,6 +429,7 @@ function resetSession() {
 }
 
 el.start.addEventListener('click', start);
+if (el.save) el.save.addEventListener('click', saveLive);
 el.next.addEventListener('click', () => setStage(stage === 'low' ? 'high' : 'result'));
 el.clear.addEventListener('click', () => {
   if (stage === 'low') lowNotes = [];
@@ -438,6 +473,45 @@ if (/(?:^|[?&])demo(?:|=1)(?:&|$)/.test(location.search)) {
 
 window.addEventListener('pagehide', stopAll);
 window.addEventListener('beforeunload', stopAll);
+
+
+function fallbackDetect(buf, sr) {
+  const N = buf.length;
+  let rms = 0;
+  for (let i = 0; i < N; i++) rms += buf[i] * buf[i];
+  rms = Math.sqrt(rms / N);
+  if (rms < 0.006) return { f: -1, clarity: 0, rms, uncertain: false };
+  const minLag = Math.max(2, Math.floor(sr / 1350));
+  const maxLag = Math.min(N - 2, Math.floor(sr / 55));
+  const nsdf = new Float32Array(maxLag + 2);
+  for (let tau = minLag; tau <= maxLag; tau++) {
+    let ac = 0, m = 0, lim = N - tau;
+    for (let j = 0; j < lim; j++) { const a = buf[j], b = buf[j + tau]; ac += a * b; m += a * a + b * b; }
+    nsdf[tau] = m > 0 ? (2 * ac) / m : 0;
+  }
+  const peaks = [];
+  let tau = minLag;
+  while (tau < maxLag && nsdf[tau] > 0) tau++;
+  while (tau < maxLag) {
+    if (nsdf[tau] > 0 && nsdf[tau - 1] <= 0) {
+      let best = tau, bestV = nsdf[tau];
+      while (tau < maxLag && nsdf[tau] > 0) { if (nsdf[tau] > bestV) { bestV = nsdf[tau]; best = tau; } tau++; }
+      peaks.push([best, bestV]);
+    } else tau++;
+  }
+  if (!peaks.length) return { f: -1, clarity: 0, rms, uncertain: false };
+  let hi = 0;
+  for (const p of peaks) if (p[1] > hi) hi = p[1];
+  let chosen = peaks[0];
+  for (const p of peaks) { if (p[1] >= 0.87 * hi) { chosen = p; break; } }
+  let tt = chosen[0];
+  const y0 = nsdf[tt - 1], y1 = nsdf[tt], y2 = nsdf[tt + 1];
+  const aa = (y0 + y2 - 2 * y1) / 2, bb = (y2 - y0) / 2;
+  if (aa !== 0) tt = tt - bb / (2 * aa);
+  const f = sr / tt;
+  if (!isFinite(f) || f < 55 || f > 1350 || chosen[1] < 0.68) return { f: -1, clarity: chosen[1], rms, uncertain: false };
+  return { f, clarity: chosen[1], rms, uncertain: false };
+}
 
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register(new URL('../sw.js', import.meta.url)).catch(() => {});

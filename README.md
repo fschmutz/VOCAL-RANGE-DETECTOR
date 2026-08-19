@@ -48,7 +48,7 @@ AudioWorklet (`js/pitch-worklet.js`). The **main thread never runs NSDF**.
 3. **McLeod NSDF** with parabolic interpolation on the peak (primary).
 4. **Harmonic product spectrum** as octave referee. If NSDF and HPS disagree by ≥ 1 octave, the frame is *uncertain* and is not saved.
 5. Octave hysteresis so the displayed note does not flip octaves every frame.
-6. Hold ~750 ms within 0.9 semitone to save a MIDI integer. Clarity gate 0.78.
+6. Hold ~420 ms within 2.4 semitones to auto-save, or tap **Save this note**. Clarity gate 0.68. HPS only snaps a clean octave; it never throws the note away.
 
 No CREPE, no FCPE, no ONNX. A 20–40 MB neural model would need `connect-src`, fail this page’s CSP, and is a poor fit for a zero-network GitHub Pages tool. DSP in a worklet is the 2030 choice here: small, deterministic, offline after first load.
 

@@ -3,8 +3,8 @@
 
 const MIN_HZ = 55;
 const MAX_HZ = 1350;
-const RMS_GATE = 0.011;
-const CLARITY_GATE = 0.78;
+const RMS_GATE = 0.006;
+const CLARITY_GATE = 0.68;
 const NATIVE_WIN = 4096;
 const HOP = 2048;
 const DS = 2048;
@@ -180,11 +180,15 @@ class PitchProcessor extends AudioWorkletProcessor {
       return;
     }
     const hps = this.hpsPitch(ds, sr);
-    const octDiff = Math.abs(Math.log2(ns.f / hps));
-    const uncertain = isFinite(octDiff) && octDiff >= 1;
     let f = ns.f;
-    if (!uncertain) f = this.hysteresis(f);
-    this.port.postMessage({ f, clarity: ns.clarity, rms, uncertain, hps });
+    if (hps > 0 && isFinite(hps)) {
+      const r = ns.f / hps;
+      // HPS is a coarse octave referee, not a veto. Snap only on a clean 2× / ½×.
+      if (Math.abs(r - 2) < 0.18) f = ns.f / 2;
+      else if (Math.abs(r - 0.5) < 0.1) f = ns.f * 2;
+    }
+    f = this.hysteresis(f);
+    this.port.postMessage({ f, clarity: ns.clarity, rms, uncertain: false, hps });
   }
 
   process(inputs) {
