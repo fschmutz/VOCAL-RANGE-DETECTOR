@@ -1,0 +1,19 @@
+{
+  "name": "What is my voice?",
+  "short_name": "Fach",
+  "description": "Find your classical Fach from two notes. Pitch stays in this tab.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#17101C",
+  "theme_color": "#17101C",
+  "lang": "en",
+  "icons": [
+    {
+      "src": "favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Fach">
+  <rect width="32" height="32" rx="7" fill="#17101C"/>
+  <rect x=".5" y=".5" width="31" height="31" rx="6.5" fill="none" stroke="#C9962F" stroke-opacity=".35"/>
+  <text x="16" y="22.5" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="16" fill="#C9962F">F</text>
+</svg>

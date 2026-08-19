@@ -1,0 +1,444 @@
+import {
+  FACHS, DEMO_SAMPLE, midiName, freqToMidi, fachName, fachBlurb,
+  classifyFromNotes, agreementCopy
+} from './classify.js';
+import { detectLang, saveLang, t } from './i18n.js';
+
+const K_LOW = 36, K_HIGH = 84;
+const WHITE = [0, 2, 4, 5, 7, 9, 11];
+const isWhite = (m) => WHITE.indexOf(((m % 12) + 12) % 12) !== -1;
+
+const pos = {};
+let totalUnits = 0;
+(function buildGeom() {
+  let w = 0;
+  for (let m = K_LOW; m <= K_HIGH; m++) {
+    if (isWhite(m)) { pos[m] = { center: w + 0.5, left: w, w: 1, white: true }; w += 1; }
+    else pos[m] = { center: w, left: w - 0.3, w: 0.6, white: false };
+  }
+  totalUnits = w;
+})();
+function pct(m) {
+  const c = Math.max(K_LOW, Math.min(K_HIGH, m));
+  const fl = Math.floor(c), ce = Math.ceil(c);
+  const a = pos[fl].center, b = pos[ce].center;
+  return ((a + (b - a) * (c - fl)) / totalUnits) * 100;
+}
+
+const $ = (id) => document.getElementById(id);
+const el = {
+  tuner: $('tuner'), noteName: $('noteName'), noteOct: $('noteOct'), hz: $('hz'),
+  needle: $('needle'), level: $('level'), start: $('startBtn'), reset: $('resetBtn'),
+  err: $('err'), stage: $('stage'), stageTag: $('stageTag'), stageTitle: $('stageTitle'),
+  stageHint: $('stageHint'), holdBar: $('holdBar'), holdLabel: $('holdLabel'),
+  chips: $('chips'), next: $('nextBtn'), clear: $('clearBtn'), result: $('result'),
+  fachName: $('fachName'), fachSpan: $('fachSpan'), fachBlurb: $('fachBlurb'),
+  fachAgree: $('fachAgree'), eyebrow: $('eyebrow'), relativeHint: $('relativeHint'),
+  alts: $('alts'), bands: $('bands'), keys: $('keys'),
+  userband: $('userband'), capL: $('capL'), capR: $('capR'),
+  redoLow: $('redoLow'), redoHigh: $('redoHigh'),
+  langEn: $('langEn'), langFr: $('langFr'),
+  ruleLabel: $('ruleLabel'), pageTitle: $('pageTitle'), mastheadLead: $('mastheadLead'),
+  inTuneLbl: $('inTuneLbl'), privacyFoot: $('privacyFoot'), sourceLink: $('sourceLink'),
+  footLead: $('footLead'), footRest: $('footRest'), filterSeg: $('filterSeg'),
+  filterAll: $('filterAll'), filterMale: $('filterMale'), filterFemale: $('filterFemale')
+};
+
+let lang = detectLang();
+let ctx = null, stream = null, worklet = null, hp = null, lp = null, mute = null;
+let stage = 'idle';
+let lowNotes = [];
+let highNotes = [];
+let holds = [];
+let group = 'all';
+let holdSamples = [];
+let lastSaved = 0;
+let lastAnnounced = null;
+let demoMode = false;
+
+function tr(key) { return t(lang, key); }
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.title = tr('docTitle');
+  document.querySelector('.skip').textContent = tr('skip');
+  const ns = document.querySelector('noscript p');
+  if (ns) ns.textContent = tr('noscript');
+  el.ruleLabel.textContent = tr('ruleLabel');
+  el.pageTitle.replaceChildren(tr('titleBefore'), Object.assign(document.createElement('em'), { textContent: tr('titleEm') }), tr('titleAfter'));
+  el.mastheadLead.textContent = tr('mastheadLead');
+  if (el.tuner.classList.contains('silent') && stage === 'idle' && !stream) {
+    el.hz.textContent = tr('waiting');
+  }
+  el.start.textContent = tr('startMic');
+  el.reset.textContent = tr('reset');
+  el.inTuneLbl.textContent = tr('inTune');
+  el.clear.textContent = tr('clearNotes');
+  el.eyebrow.textContent = tr('closest');
+  el.relativeHint.textContent = tr('relativeHint');
+  el.filterAll.textContent = tr('filterAll');
+  el.filterMale.textContent = tr('filterMale');
+  el.filterFemale.textContent = tr('filterFemale');
+  el.filterSeg.setAttribute('aria-label', tr('filterAria'));
+  el.redoLow.textContent = tr('redoLow');
+  el.redoHigh.textContent = tr('redoHigh');
+  el.footLead.textContent = tr('footHonestLead');
+  const full = tr('footHonest');
+  const lead = tr('footHonestLead');
+  el.footRest.textContent = full.startsWith(lead) ? full.slice(lead.length).trim() : full;
+  el.privacyFoot.textContent = tr('privacyFoot');
+  el.sourceLink.textContent = tr('sourceGitHub');
+  document.querySelector('.lang').setAttribute('aria-label', tr('langAria'));
+  el.langEn.setAttribute('aria-pressed', String(lang === 'en'));
+  el.langFr.setAttribute('aria-pressed', String(lang === 'fr'));
+  if (stage === 'low' || stage === 'high') setStage(stage);
+  else if (stage === 'result') renderResult();
+  else renderChips();
+}
+
+function showErr(msg) {
+  el.err.textContent = msg;
+  el.err.classList.toggle('hide', !msg);
+}
+
+function setHold(p) {
+  el.holdBar.setAttribute('width', String(Math.max(0, Math.min(1, p)) * 1000));
+  el.holdLabel.textContent = p > 0 ? tr('holding') : tr('holdIdle');
+}
+
+function setNeedle(cents, live) {
+  const c = Math.max(-50, Math.min(50, cents));
+  el.needle.setAttribute('x', String(50 + c - 0.6));
+  el.needle.classList.toggle('intune', live && Math.abs(cents) < 12);
+}
+
+function setLevel(rms) {
+  el.level.setAttribute('width', String(Math.max(0, Math.min(1000, rms * 4200))));
+}
+
+function silentTuner(listening) {
+  el.tuner.classList.add('silent');
+  el.tuner.setAttribute('aria-live', 'off');
+  el.noteName.classList.remove('live');
+  el.noteName.textContent = '—';
+  el.noteOct.textContent = '';
+  el.hz.textContent = listening ? tr('listening') : tr('waiting');
+  setNeedle(0, false);
+  highlightNow(null);
+  lastAnnounced = null;
+}
+
+async function start() {
+  showErr('');
+  if (demoMode) {
+    demoMode = false;
+    lowNotes = [];
+    highNotes = [];
+    holds = [];
+  }
+  if (!window.AudioWorkletNode) {
+    showErr(tr('errNoWorklet'));
+    return;
+  }
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+    });
+  } catch (e) {
+    let msg = tr('errGeneric');
+    if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError')) msg = tr('errBlocked');
+    else if (e && e.name === 'NotFoundError') msg = tr('errNotFound');
+    showErr(msg);
+    return;
+  }
+  ctx = new (window.AudioContext || window.webkitAudioContext)();
+  if (ctx.state === 'suspended') await ctx.resume();
+  try {
+    await ctx.audioWorklet.addModule(new URL('./pitch-worklet.js', import.meta.url));
+  } catch (e) {
+    showErr(tr('errNoWorklet'));
+    stopAll();
+    return;
+  }
+  const src = ctx.createMediaStreamSource(stream);
+  hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 52; hp.Q.value = 0.7;
+  lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2600; lp.Q.value = 0.7;
+  worklet = new AudioWorkletNode(ctx, 'pitch-processor');
+  mute = ctx.createGain(); mute.gain.value = 0;
+  src.connect(hp); hp.connect(lp); lp.connect(worklet); worklet.connect(mute); mute.connect(ctx.destination);
+  worklet.port.onmessage = (ev) => onPitch(ev.data, performance.now());
+
+  el.start.classList.add('hide');
+  el.reset.classList.remove('hide');
+  setStage('low');
+}
+
+function stopAll() {
+  if (worklet) {
+    try { worklet.port.onmessage = null; worklet.disconnect(); } catch (_) {}
+  }
+  if (mute) try { mute.disconnect(); } catch (_) {}
+  if (hp) try { hp.disconnect(); } catch (_) {}
+  if (lp) try { lp.disconnect(); } catch (_) {}
+  if (stream) stream.getTracks().forEach((t) => t.stop());
+  if (ctx) { try { ctx.close(); } catch (_) {} }
+  ctx = null; stream = null; worklet = null; hp = null; lp = null; mute = null;
+}
+
+function onPitch(data, ts) {
+  setLevel(data.rms || 0);
+  if (data.f < 0) {
+    silentTuner(true);
+    holdSamples.length = 0;
+    setHold(0);
+    return;
+  }
+  const midi = freqToMidi(data.f);
+  const near = Math.round(midi);
+  const cents = (midi - near) * 100;
+  const nm = midiName(midi);
+
+  el.tuner.classList.remove('silent');
+  el.noteName.classList.add('live');
+  const letter = nm.replace(/-?\d+$/, '');
+  const oct = (nm.match(/-?\d+$/) || [''])[0];
+  if (lastAnnounced !== near) {
+    el.tuner.setAttribute('aria-live', 'polite');
+    el.noteName.textContent = letter;
+    el.noteOct.textContent = oct;
+    lastAnnounced = near;
+  } else {
+    el.noteName.textContent = letter;
+    el.noteOct.textContent = oct;
+  }
+  el.hz.textContent = data.f.toFixed(1) + ' Hz  ·  ' + (cents >= 0 ? '+' : '') + cents.toFixed(0) + '¢';
+  setNeedle(cents, true);
+  highlightNow(near);
+
+  if (data.uncertain) {
+    holdSamples.length = 0;
+    setHold(0);
+    return;
+  }
+  if (stage === 'low' || stage === 'high') trackHold(ts, midi);
+}
+
+function trackHold(ts, midi) {
+  holdSamples.push({ t: ts, m: midi });
+  while (holdSamples.length && ts - holdSamples[0].t > 900) holdSamples.shift();
+  const span = holdSamples.length ? ts - holdSamples[0].t : 0;
+  let lo = 99, hi = -99;
+  for (const s of holdSamples) { if (s.m < lo) lo = s.m; if (s.m > hi) hi = s.m; }
+  const steady = holdSamples.length >= 6 && (hi - lo) < 0.9;
+  if (!steady) { holdSamples = holdSamples.slice(-2); setHold(0); return; }
+  setHold(Math.min(1, span / 750));
+  if (span >= 750 && ts - lastSaved > 700) {
+    const sorted = holdSamples.map((s) => s.m).sort((a, b) => a - b);
+    const med = sorted[Math.floor(sorted.length / 2)];
+    for (const s of holdSamples) holds.push(s.m);
+    save(Math.round(med));
+    lastSaved = ts;
+    holdSamples.length = 0;
+    setHold(0);
+  }
+}
+
+function save(m) {
+  const list = stage === 'low' ? lowNotes : highNotes;
+  if (list.indexOf(m) === -1) { list.push(m); list.sort((a, b) => a - b); }
+  renderChips();
+  el.next.disabled = list.length === 0;
+}
+
+function renderChips() {
+  const list = stage === 'low' ? lowNotes : stage === 'high' ? highNotes : [];
+  el.chips.replaceChildren();
+  if (!list.length) {
+    const s = document.createElement('span');
+    s.className = 'chips-empty';
+    s.textContent = tr('chipsEmpty');
+    el.chips.appendChild(s);
+    return;
+  }
+  const target = stage === 'low' ? Math.min.apply(null, list) : Math.max.apply(null, list);
+  list.slice().reverse().forEach((m) => {
+    const c = document.createElement('span');
+    c.className = 'chip' + (m === target ? ' extreme' : '');
+    const lab = document.createElement('span');
+    lab.textContent = midiName(m);
+    const x = document.createElement('button');
+    x.type = 'button';
+    x.textContent = '✕';
+    x.setAttribute('aria-label', tr('removeNote') + ' ' + midiName(m));
+    x.addEventListener('click', () => {
+      const i = list.indexOf(m);
+      if (i > -1) list.splice(i, 1);
+      renderChips();
+      el.next.disabled = list.length === 0;
+    });
+    c.append(lab, x);
+    el.chips.appendChild(c);
+  });
+}
+
+function setStage(s) {
+  stage = s;
+  holdSamples.length = 0;
+  setHold(0);
+  if (s === 'low' || s === 'high') {
+    el.stage.classList.remove('hide');
+    el.result.classList.add('hide');
+    const low = s === 'low';
+    el.stageTag.textContent = low ? tr('step1') : tr('step2');
+    el.stageTitle.textContent = low ? tr('lowTitle') : tr('highTitle');
+    el.stageHint.textContent = low ? tr('lowHint') : tr('highHint');
+    el.next.textContent = low ? tr('nextHigh') : tr('showType');
+    const list = low ? lowNotes : highNotes;
+    el.next.disabled = list.length === 0;
+    renderChips();
+  } else if (s === 'result') {
+    el.stage.classList.add('hide');
+    el.result.classList.remove('hide');
+    renderResult();
+    el.result.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+function clampMidiClass(m) {
+  return Math.max(K_LOW, Math.min(K_HIGH, Math.round(m)));
+}
+
+function renderResult() {
+  const r = classifyFromNotes({ lowNotes, highNotes, holds, group });
+  const low = r.rangeLow;
+  const high = r.rangeHigh;
+  const semis = high - low;
+  const top = r.closest;
+
+  el.fachName.textContent = fachName(top, lang);
+  el.fachSpan.textContent =
+    midiName(low) + ' – ' + midiName(high) + '   ·   ' +
+    semis + ' ' + tr('notesWord') + ' (' + (semis / 12).toFixed(1) + ' ' + tr('octavesWord') + ')   ·   ' +
+    tr('tessituraLabel') + ' ' + midiName(r.tessitura) + '   ·   ' +
+    tr('stabilityLabel') + ' ±' + r.stability.toFixed(1) + ' st';
+  el.fachAgree.textContent = agreementCopy(r, lang);
+  el.fachAgree.classList.toggle('disagree', !r.agree);
+  el.fachBlurb.textContent = fachBlurb(top, lang);
+
+  el.alts.replaceChildren();
+  const rest = r.scored.filter((x) => x.f.id !== top.id).slice(0, 3);
+  rest.forEach((x) => {
+    const d = document.createElement('div');
+    d.className = 'alt';
+    const b = document.createElement('b');
+    b.textContent = fachName(x.f, lang);
+    const sp = document.createElement('span');
+    sp.textContent = tr('distance') + ' ' + x.d.toFixed(1) + ' · ' + tr('relative') + ' ' + Math.round(x.relative * 100);
+    d.append(b, sp);
+    el.alts.appendChild(d);
+  });
+
+  const L = pct(low), R = pct(high);
+  el.userband.setAttribute('x', String(L * 10));
+  el.userband.setAttribute('width', String(Math.max(6, (R - L) * 10)));
+  el.capL.textContent = midiName(low);
+  el.capR.textContent = midiName(high);
+  el.capL.className = 'cap l at-' + clampMidiClass(low);
+  el.capR.className = 'cap r at-' + clampMidiClass(high);
+  el.capL.classList.remove('hide');
+  el.capR.classList.remove('hide');
+
+  el.bands.className = 'bands filter-' + group;
+  el.bands.querySelectorAll('.band-row').forEach((row) => {
+    const band = row.querySelector('.band');
+    band.classList.toggle('best', row.dataset.id === top.id);
+    const f = FACHS.find((x) => x.id === row.dataset.id);
+    if (f) row.querySelector('.lbl').textContent = fachName(f, lang);
+  });
+  paintRange(low, high);
+}
+
+function drawKeyboard() {
+  el.keys.replaceChildren();
+  for (let m = K_LOW; m <= K_HIGH; m++) {
+    const d = document.createElement('div');
+    d.className = (isWhite(m) ? 'wk' : 'bk') + ' key-' + m;
+    d.dataset.midi = String(m);
+    el.keys.appendChild(d);
+  }
+}
+function highlightNow(midi) {
+  el.keys.querySelectorAll('.now').forEach((k) => k.classList.remove('now'));
+  if (midi === null) return;
+  const k = el.keys.querySelector('[data-midi="' + midi + '"]');
+  if (k) k.classList.add('now');
+}
+function paintRange(low, high) {
+  for (const k of el.keys.children) {
+    const m = +k.dataset.midi;
+    k.classList.toggle('on', m >= low && m <= high);
+  }
+}
+
+function resetSession() {
+  lowNotes = []; highNotes = []; holds = []; holdSamples = [];
+  stopAll();
+  el.stage.classList.add('hide');
+  el.result.classList.add('hide');
+  el.reset.classList.add('hide');
+  el.start.classList.remove('hide');
+  silentTuner(false);
+  setLevel(0);
+  setHold(0);
+  stage = 'idle';
+  demoMode = false;
+}
+
+el.start.addEventListener('click', start);
+el.next.addEventListener('click', () => setStage(stage === 'low' ? 'high' : 'result'));
+el.clear.addEventListener('click', () => {
+  if (stage === 'low') lowNotes = [];
+  else highNotes = [];
+  renderChips();
+  el.next.disabled = true;
+});
+el.redoLow.addEventListener('click', () => {
+  lowNotes = [];
+  setStage('low');
+  el.stage.scrollIntoView({ behavior: 'smooth' });
+});
+el.redoHigh.addEventListener('click', () => {
+  highNotes = [];
+  setStage('high');
+  el.stage.scrollIntoView({ behavior: 'smooth' });
+});
+el.reset.addEventListener('click', resetSession);
+el.filterSeg.querySelectorAll('button').forEach((b) => {
+  b.addEventListener('click', () => {
+    group = b.dataset.g;
+    el.filterSeg.querySelectorAll('button').forEach((o) =>
+      o.setAttribute('aria-pressed', String(o === b)));
+    if (stage === 'result') renderResult();
+  });
+});
+el.langEn.addEventListener('click', () => { lang = 'en'; saveLang(lang); applyLang(); });
+el.langFr.addEventListener('click', () => { lang = 'fr'; saveLang(lang); applyLang(); });
+
+drawKeyboard();
+applyLang();
+
+if (/(?:^|[?&])demo(?:|=1)(?:&|$)/.test(location.search)) {
+  demoMode = true;
+  lowNotes = DEMO_SAMPLE.lowNotes.slice();
+  highNotes = DEMO_SAMPLE.highNotes.slice();
+  holds = DEMO_SAMPLE.holds.slice();
+  el.reset.classList.remove('hide');
+  setStage('result');
+}
+
+window.addEventListener('pagehide', stopAll);
+window.addEventListener('beforeunload', stopAll);
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register(new URL('../sw.js', import.meta.url)).catch(() => {});
+}

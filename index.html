@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Sing your lowest and highest notes. This page reads pitch from your microphone and places your range on the classical voice-type chart. Audio never leaves the tab.">
+<meta name="theme-color" content="#17101C">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; worker-src 'self'; connect-src 'none'; img-src 'self' data:; media-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+<link rel="canonical" href="https://fschmutz.github.io/vocal-range-detector/">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="favicon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<meta property="og:title" content="What is my voice?">
+<meta property="og:description" content="Find your classical Fach from two notes. Pitch detection stays in the browser.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://fschmutz.github.io/vocal-range-detector/">
+<meta property="og:image" content="https://fschmutz.github.io/vocal-range-detector/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="What is my voice?">
+<meta name="twitter:description" content="Find your classical Fach from two notes. Audio never leaves the tab.">
+<meta name="twitter:image" content="https://fschmutz.github.io/vocal-range-detector/assets/og.png">
+<title>Fach — find your voice type</title>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<a class="skip" href="#tuner">Skip to tuner</a>
+<noscript><p class="err noscript-msg">This page needs JavaScript to read the microphone.</p></noscript>
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" id="langEn" aria-pressed="true">EN</button>
+      <button type="button" id="langFr" aria-pressed="false">FR</button>
+    </div>
+    <p class="rule-label" id="ruleLabel">Vocal range &amp; classification</p>
+    <h1 id="pageTitle">What is my <em>voice</em>?</h1>
+    <p id="mastheadLead">Sing your lowest note, then your highest. This reads the pitch from your microphone and places your range on the classical voice-type chart.</p>
+  </header>
+
+  <section class="tuner silent" id="tuner">
+    <div class="readout">
+      <div class="note-name" id="noteName">—</div>
+      <div class="note-oct" id="noteOct"></div>
+    </div>
+    <div class="hz" id="hz" aria-hidden="true">waiting for the microphone</div>
+    <div class="cents">
+      <div class="cents-track">
+        <div class="cents-center"></div>
+        <svg class="needle-layer" viewBox="0 0 100 26" preserveAspectRatio="none" aria-hidden="true">
+          <rect id="needle" class="needle-rect" x="49.4" y="3" width="1.2" height="20" rx="0.4"></rect>
+        </svg>
+      </div>
+      <div class="cents-scale"><span>−50¢</span><span id="inTuneLbl">in tune</span><span>+50¢</span></div>
+    </div>
+    <div class="level">
+      <svg viewBox="0 0 1000 2" preserveAspectRatio="none" aria-hidden="true">
+        <rect id="level" class="level-rect" x="0" y="0" width="0" height="2"></rect>
+      </svg>
+    </div>
+  </section>
+
+  <div class="controls">
+    <button type="button" class="btn" id="startBtn">Turn on the microphone</button>
+    <button type="button" class="btn-ghost hide" id="resetBtn">Start over</button>
+  </div>
+  <div class="err hide" id="err"></div>
+
+  <section class="stage hide" id="stage">
+    <div class="stage-head">
+      <span class="tag" id="stageTag">Step 1 of 2</span>
+      <h2 id="stageTitle">Your lowest note</h2>
+    </div>
+    <p class="hint" id="stageHint">Sing an open “ah” and walk downwards, a note at a time. Hold each one steady for about a second — it gets saved automatically. Stop where the tone still has real sound in it, not just air.</p>
+
+    <div class="hold">
+      <div class="hold-bar">
+        <svg viewBox="0 0 1000 3" preserveAspectRatio="none" aria-hidden="true">
+          <rect id="holdBar" class="hold-rect" x="0" y="0" width="0" height="3"></rect>
+        </svg>
+      </div>
+      <div class="hold-label" id="holdLabel">Hold a steady note to save it</div>
+    </div>
+
+    <div class="chips" id="chips"><span class="chips-empty">Nothing saved yet.</span></div>
+
+    <div class="controls controls-left">
+      <button type="button" class="btn" id="nextBtn" disabled>Next: my highest note</button>
+      <button type="button" class="btn-ghost" id="clearBtn">Clear these notes</button>
+    </div>
+  </section>
+
+  <section class="stage hide" id="result">
+    <div class="verdict">
+      <p class="eyebrow" id="eyebrow">Closest type</p>
+      <h2 id="fachName">—</h2>
+      <p class="span" id="fachSpan"></p>
+      <p class="agree" id="fachAgree"></p>
+      <p class="blurb" id="fachBlurb"></p>
+    </div>
+
+    <p class="relative-hint" id="relativeHint">Runners-up (distance · relative likelihood, not a probability)</p>
+    <div class="alts" id="alts"></div>
+
+    <div class="filter-wrap">
+      <div class="seg" id="filterSeg" role="group" aria-label="Which voice types to compare against">
+        <button type="button" data-g="all" aria-pressed="true" id="filterAll">All types</button>
+        <button type="button" data-g="lower" aria-pressed="false" id="filterMale">Male types</button>
+        <button type="button" data-g="upper" aria-pressed="false" id="filterFemale">Female types</button>
+      </div>
+    </div>
+
+    <div class="chart-scroll">
+      <div class="chart" id="chart">
+        <div class="user-row" id="userRow">
+          <svg class="user-svg" viewBox="0 0 1000 30" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="ug" x1="0" y1="0" x2="1" y2="0">
+                <stop offset="0" stop-color="#5FBFB0"></stop>
+                <stop offset="1" stop-color="#E0A458"></stop>
+              </linearGradient>
+            </defs>
+            <rect id="userband" class="userband-rect" x="0" y="2" width="0" height="18" fill="url(#ug)"></rect>
+          </svg>
+          <span class="cap l hide" id="capL"></span>
+          <span class="cap r hide" id="capR"></span>
+        </div>
+        <div class="bands filter-all" id="bands">
+          <div class="band-row fach-upper" data-id="soprano">
+            <div class="band band-soprano"></div>
+            <span class="lbl">Soprano</span>
+          </div>
+          <div class="band-row fach-upper" data-id="mezzo">
+            <div class="band band-mezzo"></div>
+            <span class="lbl">Mezzo-soprano</span>
+          </div>
+          <div class="band-row fach-lower" data-id="countertenor">
+            <div class="band band-countertenor"></div>
+            <span class="lbl">Countertenor</span>
+          </div>
+          <div class="band-row fach-upper" data-id="contralto">
+            <div class="band band-contralto"></div>
+            <span class="lbl">Contralto</span>
+          </div>
+          <div class="band-row fach-lower" data-id="tenor">
+            <div class="band band-tenor"></div>
+            <span class="lbl">Tenor</span>
+          </div>
+          <div class="band-row fach-lower" data-id="baritone">
+            <div class="band band-baritone"></div>
+            <span class="lbl">Baritone</span>
+          </div>
+          <div class="band-row fach-lower" data-id="bass">
+            <div class="band band-bass"></div>
+            <span class="lbl">Bass</span>
+          </div>
+        </div>
+        <div class="keys" id="keys"></div>
+        <div class="octlabels" id="octlabels">
+          <span class="at-36">C2</span>
+          <span class="at-48">C3</span>
+          <span class="at-60">C4</span>
+          <span class="at-72">C5</span>
+          <span class="at-84">C6</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls controls-result">
+      <button type="button" class="btn-ghost" id="redoLow">Redo lowest</button>
+      <button type="button" class="btn-ghost" id="redoHigh">Redo highest</button>
+    </div>
+
+    <p class="foot"><b id="footLead">Range is only half the story.</b> <span id="footRest">A voice type is really decided by tessitura — where your voice sits comfortably for a long time — plus timbre and where your register shifts happen. Two people with identical ranges can be a tenor and a baritone. Treat this as a starting point, and don’t push into notes that hurt.</span></p>
+  </section>
+
+  <footer class="site-foot">
+    <span id="privacyFoot">Audio stays in this tab. Nothing is uploaded.</span>
+    <a id="sourceLink" href="https://github.com/fschmutz/vocal-range-detector">Source on GitHub</a>
+  </footer>
+</div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
