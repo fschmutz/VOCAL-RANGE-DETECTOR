@@ -1,0 +1,32 @@
+{
+ "ts": "2026-12-18T08:00:01Z",
+ "skill": "thermo-nuclear-code-quality-review",
+ "session": "1aa79525-810a-4fa7-95c2-b2e88c496fef",
+ "verdict": "fixed",
+ "findings_open": 0,
+ "report": "subagent: approve; fixed extension allow-list (git grep -I), no-separator false negative ([-_]?), test name scope; SW old-scope stranding is fschmutz.github.io's, reported to opener",
+ "reason": "",
+ "fallback": false,
+ "repos": [
+  {
+   "repo": "VOCAL-RANGE-DETECTOR",
+   "remote": "git@github.com:fschmutz/VOCAL-RANGE-DETECTOR.git",
+   "from": "6d9ab3f069cebe7416c3f9640517b80bdc9782a3",
+   "to": "58036de1f127fcf1ae13a6a94b9beb2098de4caa",
+   "commits": [
+    {
+     "sha": "afab05c2fa0f7c46db62e201608dc34a84e797ce",
+     "patch_id": "02c41bed4d4c78ea96d0837d0697214b3583b2f9"
+    },
+    {
+     "sha": "1a5d409ad8423c66b98737cec84aafc6645f3adf",
+     "patch_id": "5cae20618d0d7b6e08236ca9338f8add1394924e"
+    },
+    {
+     "sha": "58036de1f127fcf1ae13a6a94b9beb2098de4caa",
+     "patch_id": "22a2df291a11760731b7f0aa8e6cc4c7e295b093"
+    }
+   ]
+  }
+ ]
+}
