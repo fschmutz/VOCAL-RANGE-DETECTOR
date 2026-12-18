@@ -6,7 +6,7 @@ PRs welcome. Audio must stay in the tab. Do not add analytics, CDNs, or a backen
 
 ```bash
 python3 -m http.server 8080
-node --test test/classify.test.mjs
+node --test
 ```
 
 ## Layout
