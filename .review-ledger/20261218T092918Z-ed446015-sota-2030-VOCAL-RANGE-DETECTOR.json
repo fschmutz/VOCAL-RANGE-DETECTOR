@@ -1,0 +1,28 @@
+{
+ "ts": "2026-12-18T09:29:18Z",
+ "skill": "sota-2030",
+ "session": "ed446015-a41e-4e06-8515-81ff3fda621e",
+ "verdict": "clean",
+ "findings_open": 0,
+ "report": "/tmp/claude-1000/s/654002610466/scratchpad/sota.txt",
+ "reason": "",
+ "fallback": false,
+ "repos": [
+  {
+   "repo": "VOCAL-RANGE-DETECTOR",
+   "remote": "git@github.com:fschmutz/VOCAL-RANGE-DETECTOR.git",
+   "from": "bd52171f41cdcb9ade8f50a20307baae1f3e3e5a",
+   "to": "047ba820095c94b5681057f41a62c7fa9342e139",
+   "commits": [
+    {
+     "sha": "48b5437b187ac38203bbfb152e0bb472bae7d5bc",
+     "patch_id": "48663a0a796aea93c4eba395016c08c3eac0d725"
+    },
+    {
+     "sha": "047ba820095c94b5681057f41a62c7fa9342e139",
+     "patch_id": "0be8b23c707bb9d1078663e02f20cef85ca6b330"
+    }
+   ]
+  }
+ ]
+}
