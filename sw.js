@@ -1,4 +1,4 @@
-const CACHE = 'fach-v4';
+const CACHE = 'fach-v5';
 const SHELL = [
   './',
   './index.html',
