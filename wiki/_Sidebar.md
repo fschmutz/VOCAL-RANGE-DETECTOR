@@ -8,4 +8,4 @@
 - [[FAQ]]
 - [[Architecture]]
 
-[Live app](https://fschmutz.github.io/vocal-range-detector/) · [Demo](https://fschmutz.github.io/vocal-range-detector/?demo=1)
+[Live app](https://fschmutz.github.io/VOCAL-RANGE-DETECTOR/) · [Demo](https://fschmutz.github.io/VOCAL-RANGE-DETECTOR/?demo=1)

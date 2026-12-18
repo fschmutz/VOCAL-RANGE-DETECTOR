@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: Documentation (Wiki)
-    url: https://github.com/fschmutz/vocal-range-detector/wiki
+    url: https://github.com/fschmutz/VOCAL-RANGE-DETECTOR/wiki
     about: How it works, voice types, privacy, troubleshooting.
   - name: Live app
-    url: https://fschmutz.github.io/vocal-range-detector/
+    url: https://fschmutz.github.io/VOCAL-RANGE-DETECTOR/
     about: Open the GitHub Pages app.

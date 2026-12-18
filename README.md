@@ -4,16 +4,16 @@
 
 **Sing two notes. See a starting Fach — range plus tessitura, not a fake percent.**
 
-[![Live](https://img.shields.io/badge/live-fschmutz.github.io-C9962F?style=for-the-badge)](https://fschmutz.github.io/vocal-range-detector/)
+[![Live](https://img.shields.io/badge/live-fschmutz.github.io-C9962F?style=for-the-badge)](https://fschmutz.github.io/VOCAL-RANGE-DETECTOR/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-EFE7DA?style=for-the-badge)](LICENSE)
-[![Privacy](https://img.shields.io/badge/audio-stays_in_the_tab-17101C?style=for-the-badge)](https://github.com/fschmutz/vocal-range-detector/wiki/Privacy)
-[![Wiki](https://img.shields.io/badge/wiki-how_it_works-6B4C7A?style=for-the-badge)](https://github.com/fschmutz/vocal-range-detector/wiki)
+[![Privacy](https://img.shields.io/badge/audio-stays_in_the_tab-17101C?style=for-the-badge)](https://github.com/fschmutz/VOCAL-RANGE-DETECTOR/wiki/Privacy)
+[![Wiki](https://img.shields.io/badge/wiki-how_it_works-6B4C7A?style=for-the-badge)](https://github.com/fschmutz/VOCAL-RANGE-DETECTOR/wiki)
 
 <img src="assets/hero.png" alt="The tuner: live note readout, cents needle, velvet concert-hall UI" width="920">
 
-**[Open the live app →](https://fschmutz.github.io/vocal-range-detector/)**
-· [sample result, no mic](https://fschmutz.github.io/vocal-range-detector/?demo=1)
-· [wiki](https://github.com/fschmutz/vocal-range-detector/wiki)
+**[Open the live app →](https://fschmutz.github.io/VOCAL-RANGE-DETECTOR/)**
+· [sample result, no mic](https://fschmutz.github.io/VOCAL-RANGE-DETECTOR/?demo=1)
+· [wiki](https://github.com/fschmutz/VOCAL-RANGE-DETECTOR/wiki)
 
 </div>
 
@@ -33,7 +33,7 @@ First: name, gender, age (stays in the tab). Then open the microphone, hold your
 
 If range and tessitura point at different types, the page says so and follows tessitura. Age and gender change the explanation (a changing voice is not a finished Fach).
 
-Voice types, the score, and the DSP path live in the [wiki](https://github.com/fschmutz/vocal-range-detector/wiki).
+Voice types, the score, and the DSP path live in the [wiki](https://github.com/fschmutz/VOCAL-RANGE-DETECTOR/wiki).
 
 ## Pitch, in this tab
 
@@ -50,7 +50,7 @@ No CREPE, no FCPE, no ONNX. A 20–40 MB neural model would need extra `connect-
 
 ## Privacy
 
-Audio never leaves the tab. No analytics, cookies, Sentry, Google, or CDN at runtime. Fonts are self-hosted woff2. CSP is `default-src 'self'` with `connect-src 'self'` (worklet + service worker). Details: [wiki/Privacy](https://github.com/fschmutz/vocal-range-detector/wiki/Privacy).
+Audio never leaves the tab. No analytics, cookies, Sentry, Google, or CDN at runtime. Fonts are self-hosted woff2. CSP is `default-src 'self'` with `connect-src 'self'` (worklet + service worker). Details: [wiki/Privacy](https://github.com/fschmutz/VOCAL-RANGE-DETECTOR/wiki/Privacy).
 
 ## Run it locally
 
@@ -63,7 +63,7 @@ python3 -m http.server 8080
 ```
 
 ```bash
-node --test test/classify.test.mjs
+node --test
 ```
 
 English is the default. French is offered (navigator language, then a toggle). Only the language choice is written to `localStorage`.

@@ -16,4 +16,4 @@ wiki/               source of truth → GitHub wiki via scripts/wiki-sync.sh
 test/               node --test (no browser)
 ```
 
-GitHub wiki is a separate git repo (`vocal-range-detector.wiki.git`). Edit `wiki/*.md` here; the `wiki` Action mirrors them. Edits in the GitHub wiki UI are overwritten.
+GitHub wiki is a separate git repo (`VOCAL-RANGE-DETECTOR.wiki.git`). Edit `wiki/*.md` here; the `wiki` Action mirrors them. Edits in the GitHub wiki UI are overwritten.
