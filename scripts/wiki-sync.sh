@@ -13,14 +13,13 @@
 # <sha>" that does not contain it. A run with uncommitted or untracked changes
 # under wiki/ is refused, so what is published is what that sha holds.
 #
-# Called by .github/workflows/wiki.yml. Runs locally too, from a checkout whose
-# origin is the repository (WIKI_URL defaults to origin's URL with .wiki.git):
-#
-#   ./scripts/wiki-sync.sh
-#   WIKI_URL="https://github.com/OWNER/REPO.wiki.git" ./scripts/wiki-sync.sh
-#
-# Outside CI, a machine that guards plain `git push` behind a `push-confirm`
-# alias gets the push through that alias, so the guard still asks.
+# Runs only in CI, from .github/workflows/wiki.yml: the wiki is published by
+# that workflow and nothing else, never from a laptop. Outside GitHub Actions
+# the script refuses to start. To publish without a push to wiki/, run the
+# workflow by hand (Actions -> wiki -> Run workflow, or `gh workflow run
+# wiki.yml`): that is what its workflow_dispatch trigger is for. The check
+# stops an accidental local run; it is not a security boundary, the token the
+# workflow puts in WIKI_URL is.
 #
 # One-time setup, and the thing that surprises everyone: enabling Wikis in the
 # repository settings does not create the <repo>.wiki.git remote. GitHub creates
@@ -29,22 +28,31 @@
 # sync overwrites it on the next run.
 #
 # Environment:
-#   WIKI_URL           push URL of the <repo>.wiki.git remote; defaults to the
-#                      origin remote's URL with .git replaced by .wiki.git
+#   GITHUB_ACTIONS     must be `true` (set by the runner); anything else refuses
+#   WIKI_URL           push URL of the <repo>.wiki.git remote, with its token;
+#                      set by the workflow
 #   GIT_AUTHOR_NAME    optional: defaults to the author of the source commit
 #   GIT_AUTHOR_EMAIL   optional
 #
 set -euo pipefail
 
-repo_root="$(git rev-parse --show-toplevel)"
+if [ "${GITHUB_ACTIONS:-}" != "true" ]; then
+  cat >&2 <<'REFUSE'
+wiki-sync: refused: the wiki is published only by the wiki workflow, never from
+a local checkout. Merge the change to wiki/ on the default branch and let
+.github/workflows/wiki.yml publish it, or run that workflow by hand through its
+workflow_dispatch trigger (Actions -> wiki -> Run workflow, or
+`gh workflow run wiki.yml`).
+REFUSE
+  exit 1
+fi
 
 if [ -z "${WIKI_URL:-}" ]; then
-  if ! origin_url="$(git -C "${repo_root}" remote get-url origin 2>/dev/null)"; then
-    echo "wiki-sync: WIKI_URL is not set and there is no origin remote to derive it from" >&2
-    exit 1
-  fi
-  WIKI_URL="${origin_url%.git}.wiki.git"
+  echo "wiki-sync: WIKI_URL is not set; .github/workflows/wiki.yml sets it" >&2
+  exit 1
 fi
+
+repo_root="$(git rev-parse --show-toplevel)"
 
 if [ -z "$(git -C "${repo_root}" ls-tree --name-only HEAD -- wiki/)" ]; then
   echo "wiki-sync: wiki/ holds no committed page at HEAD; refusing to wipe the published wiki" >&2
@@ -77,20 +85,31 @@ trap cleanup EXIT
 
 # A failed clone is not recoverable here: pushing to a wiki remote that GitHub
 # has not created yet fails the same way, so say what the one-time fix is instead
-# of dying on a bare "Repository not found".
-if ! git clone --quiet --depth 1 "${WIKI_URL}" "${work_dir}/wiki" 2>/dev/null; then
-  if [ -n "${GITHUB_ACTIONS:-}" ]; then
-    echo "::error title=Wiki not initialised::Create one page in the Wiki tab, then re-run. GitHub does not create <repo>.wiki.git until a page exists."
+# of dying on a bare "Repository not found". Git's own error is printed first,
+# with any credentials in a URL masked (up to the last `@` before the host, so
+# an `@` inside a token is masked too), and the annotation names a missing wiki
+# only when git says so: a network or rate-limit failure is not mistaken for
+# one. GitHub also answers "Repository not found" to a token that cannot see
+# the repository, so that annotation names the token too.
+if ! clone_err="$(git clone --quiet --depth 1 "${WIKI_URL}" "${work_dir}/wiki" 2>&1)"; then
+  printf '%s\n' "${clone_err}" | sed -E 's#://[^/[:space:]]*@#://***@#g' >&2
+  # Git says it two ways: "remote: Repository not found." and
+  # "fatal: repository '<url>' not found"; either one is a missing wiki.
+  if grep -qiE "repository( '[^']*')? not found" <<<"${clone_err}"; then
+    echo "::error title=Wiki not initialised::Create one page in the Wiki tab, then re-run. GitHub does not create <repo>.wiki.git until a page exists. Or the token cannot see the repository."
+  else
+    echo "::error title=Wiki clone failed::Read git's error in the log above: most likely an auth, network or rate-limit failure."
   fi
   cat >&2 <<'HINT'
-wiki-sync: cannot reach the wiki repository.
+wiki-sync: cannot reach the wiki repository (git's error above).
 
-Enabling Wikis in Settings is not enough: GitHub creates <repo>.wiki.git only
-once the first page is saved through the wiki UI, and a push cannot create it.
+When it reads "Repository not found": enabling Wikis in Settings is not
+enough. GitHub creates <repo>.wiki.git only once the first page is saved
+through the wiki UI, and a push cannot create it.
 
 One-time fix:
   1. Open the repository's Wiki tab and create a page with any content.
-  2. Re-run this sync. It overwrites that page from wiki/.
+  2. Re-run the wiki workflow. It overwrites that page from wiki/.
 
 If the wiki already has pages, this is a permissions problem instead: the job
 needs `permissions: contents: write`, and Wikis must still be enabled.
@@ -123,11 +142,5 @@ git commit --quiet --no-verify \
   --message "docs(wiki): sync from ${short_sha:0:12}" \
   --message "Generated from wiki/ by scripts/wiki-sync.sh. Do not edit pages in the GitHub wiki UI."
 
-if [ -z "${GITHUB_ACTIONS:-}" ] && git config --get alias.push-confirm >/dev/null; then
-  # --no-rebase: the clone was taken moments ago and the mirror replaces the
-  # wiki wholesale, so there is nothing to rebase onto.
-  git push-confirm --no-rebase origin "HEAD:${branch}"
-else
-  git push --quiet origin "HEAD:${branch}"
-fi
+git push --quiet origin "HEAD:${branch}"
 echo "wiki-sync: published $(find . -name '*.md' -not -path './.git/*' | wc -l | tr -d ' ') page(s)"

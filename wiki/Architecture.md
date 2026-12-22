@@ -16,4 +16,4 @@ wiki/               source of truth → GitHub wiki, published by CI
 test/               node --test (no browser)
 ```
 
-GitHub wiki is a separate git repo (`VOCAL-RANGE-DETECTOR.wiki.git`). Edit `wiki/*.md` here; the `wiki` workflow (`.github/workflows/wiki.yml`) publishes them on every push to `main` that changes `wiki/`, once the repository variable `WIKI_SYNC` is `true`. Publishing is CI-only: do not run `scripts/wiki-sync.sh` locally, even though the script supports it. Edits in the GitHub wiki UI are overwritten.
+GitHub wiki is a separate git repo (`VOCAL-RANGE-DETECTOR.wiki.git`). Edit `wiki/*.md` here; the `wiki` workflow (`.github/workflows/wiki.yml`) publishes them on every push to `main` that changes `wiki/`, once the repository variable `WIKI_SYNC` is `true`. Publishing is CI-only: `scripts/wiki-sync.sh` refuses to run outside the workflow. Edits in the GitHub wiki UI are overwritten.
