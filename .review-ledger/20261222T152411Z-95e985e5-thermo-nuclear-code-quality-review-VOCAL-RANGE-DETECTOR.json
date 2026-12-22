@@ -1,0 +1,24 @@
+{
+ "ts": "2026-12-22T15:24:11Z",
+ "skill": "thermo-nuclear-code-quality-review",
+ "session": "95e985e5-248e-46f7-8d6b-e9ca62fa1e6c",
+ "verdict": "clean",
+ "findings_open": 0,
+ "report": "wiki-sync.sh and wiki.yml byte-identical to GITHUB-TEMPLATE 9354d95; template records 20261218T134651Z-53d44178, 20261218T142021Z-53d44178, 20261218T142022Z-53d44178 cover c1ae94f to 1cf79ad",
+ "reason": "",
+ "fallback": false,
+ "repos": [
+  {
+   "repo": "VOCAL-RANGE-DETECTOR",
+   "remote": "git@github.com:fschmutz/VOCAL-RANGE-DETECTOR.git",
+   "from": "e95924bfbc8350d1ebab18f506207e72ed8ad5d3",
+   "to": "db56d983fbe2484192778a00162137d5e8e07e4b",
+   "commits": [
+    {
+     "sha": "db56d983fbe2484192778a00162137d5e8e07e4b",
+     "patch_id": "2f1942bf9500bcbef8fd2f11e614c1b7d83a1cf2"
+    }
+   ]
+  }
+ ]
+}
