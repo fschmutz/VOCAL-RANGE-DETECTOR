@@ -1,0 +1,60 @@
+name: attribution-guard
+
+# Bundle A: core. Always on.
+#
+# The author of record is the human who owns the change. This job fails a pull
+# request that carries somebody else's name: a commit authored or committed by
+# an address that is not on `.github/attribution-allow.txt`, or under a name
+# that reads as a tool, a `Co-authored-by:` trailer naming anyone else, an
+# assistant footer in a commit message, or one in the title or the body.
+#
+# It is a separate workflow rather than a job in `ci.yml` for one reason: the
+# title and the body are editable after the fact. `ci.yml` runs on the default
+# pull_request types, which do not include `edited`, so a footer pasted into
+# the description ten minutes after the last push would never be looked at
+# again.
+#
+# Everything it knows lives in `scripts/attribution-guard.sh`, which reads the
+# commits through the API and the title and body out of the event payload,
+# re-reading both from the API on `edited`. The fixtures run first: a guard
+# that has quietly stopped matching is worse than no guard, because the check
+# is green either way.
+#
+# The job name, `attribution guard`, is in the ruleset example's required
+# status checks. Keep the two in step.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: attribution-guard-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  guard:
+    name: attribution guard
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: The guard still catches what it is for
+        run: ./scripts/tests/attribution-guard-test.sh
+
+      # GH_TOKEN is the pull request's own read-only token: the script reads the
+      # pull request, its commits, and the default branch's allow file
+      # (HEAD:.github/attribution-allow.txt, through GraphQL), and nothing else;
+      # contents: read and pull-requests: read cover all three. The ATTRIBUTION_ALLOW
+      # repository variable adds addresses without writing them in the tree (a
+      # repository that treats them as personal data keeps the file empty of
+      # them); unset, it adds nothing and the allow file alone applies.
+      - name: This pull request carries no foreign attribution
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ATTRIBUTION_ALLOW: ${{ vars.ATTRIBUTION_ALLOW }}
+        run: ./scripts/attribution-guard.sh

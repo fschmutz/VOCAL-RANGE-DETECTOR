@@ -1,0 +1,12 @@
+[
+  {
+    "sha": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "commit": {
+      "author": { "name": "owner", "email": "owner@example.com" },
+      "committer": { "name": "owner", "email": "owner@example.com" },
+      "message": "fix(auth): refresh the token before it expires\n\n\ud83e\udd16 Generated with [Claude Code](https://claude.ai/code)\n"
+    },
+    "author": { "login": "owner" },
+    "committer": { "login": "owner" }
+  }
+]

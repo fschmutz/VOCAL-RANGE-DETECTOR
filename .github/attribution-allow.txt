@@ -1,0 +1,35 @@
+# Who may appear as the author or committer of a commit in this repository,
+# and who may be named in a Co-authored-by: trailer.
+#
+# scripts/attribution-guard.sh reads this file and fails the pull request on
+# anything that is not listed. Widening it is a reviewed decision (see
+# CODEOWNERS), never a step on the way to a green check. A pull request is
+# checked against this file as the default branch holds it: a line added in the
+# pull request itself is not read.
+#
+# One entry per line:
+#
+#   ADDRESS             allowed as author and as committer
+#   committer:ADDRESS   allowed as committer only
+#   bot:LOGIN           allowed as the GitHub account behind a commit
+#   name:FULL NAME      a person whose name would otherwise read as a tool
+#
+# Three entries are built into the script and need no line here:
+# committer:noreply@github.com (a merge made through the GitHub web UI), and
+# the dependabot[bot], github-actions[bot] and renovate[bot] logins.
+#
+# The name beside the address is checked separately, and an allow-listed
+# address does not excuse it: a commit authored by "Cursor Agent", "Claude" or
+# "AI assistant" fails whatever address it carries. A real person whose name
+# collides, a Jean-Claude, a Gemini, needs a `name:` line here, which is the
+# only way past that rule.
+#
+# Delete this file, or leave it with comments only, and the guard stops with
+# an error unless $ATTRIBUTION_ALLOW names an address: the script carries no
+# address of its own, so this file is where the repository names its owner.
+#
+# The people who actually commit here: the owner, under the work address and the
+# GitHub no-reply address a web edit uses.
+
+fschmutz@premaccess.com
+6752695+fschmutz@users.noreply.github.com

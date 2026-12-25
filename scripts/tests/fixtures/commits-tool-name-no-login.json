@@ -1,0 +1,12 @@
+[
+  {
+    "sha": "aaaaaaaaaaaaaaaaaaaa",
+    "commit": {
+      "author": { "name": "Claude", "email": "owner@example.com" },
+      "committer": { "name": "owner", "email": "owner@example.com" },
+      "message": "fix: x\n"
+    },
+    "author": null,
+    "committer": { "login": "owner" }
+  }
+]

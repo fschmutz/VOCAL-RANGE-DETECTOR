@@ -1,0 +1,12 @@
+[
+  {
+    "sha": "5555555555555555555555555555555555555555",
+    "commit": {
+      "author": { "name": "owner", "email": "owner@example.com" },
+      "committer": { "name": "GitHub", "email": "noreply@github.com" },
+      "message": "docs(wiki): fix the Getting Started link\n"
+    },
+    "author": { "login": "owner" },
+    "committer": { "login": "web-flow" }
+  }
+]

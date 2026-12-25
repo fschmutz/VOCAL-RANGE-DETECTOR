@@ -1,0 +1,18 @@
+[
+  {
+    "sha": "e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3e3",
+    "commit": {
+      "author": {
+        "name": "Jean-Claude Dubois",
+        "email": "jc.dubois@example.com"
+      },
+      "committer": {
+        "name": "Jean-Claude Dubois",
+        "email": "jc.dubois@example.com"
+      },
+      "message": "docs(runbook): add the failover drill\n"
+    },
+    "author": { "login": "jcdubois" },
+    "committer": { "login": "jcdubois" }
+  }
+]

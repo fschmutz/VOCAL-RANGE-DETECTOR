@@ -1,0 +1,12 @@
+[
+  {
+    "sha": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "commit": {
+      "author": { "name": "owner", "email": "owner@example.com" },
+      "committer": { "name": "owner", "email": "owner@example.com" },
+      "message": "chore(ci): retry the flaky step\n\nCo-Authored-By: Cursor Agent <cursoragent@cursor.com>\n"
+    },
+    "author": { "login": "owner" },
+    "committer": { "login": "owner" }
+  }
+]
