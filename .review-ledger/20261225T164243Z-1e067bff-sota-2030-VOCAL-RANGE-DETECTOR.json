@@ -1,0 +1,40 @@
+{
+ "ts": "2026-12-25T16:42:43Z",
+ "skill": "sota-2030",
+ "session": "1e067bff-c64b-4eac-9098-23425b72730a",
+ "verdict": "fixed",
+ "findings_open": 0,
+ "report": "Commits reviewed against the staged files and the template at 8d3bfcb; every pin is the latest release. node --test 15/15, attribution guard 152/152, pre-commit 4.7.0 on all files, gitleaks on the history, action pins: all pass on 1ed4242. Pin check and ci-gate fan-in proven to fail on a tag reference and on a failed, skipped or cancelled job. test.yml is named nowhere and no ruleset or required check exists on main",
+ "reason": "",
+ "fallback": false,
+ "repos": [
+  {
+   "repo": "VOCAL-RANGE-DETECTOR",
+   "remote": "git@github.com:fschmutz/VOCAL-RANGE-DETECTOR.git",
+   "from": "48731bfed8b2576010b4e48dcc5214f5dac4c555",
+   "to": "1ed42420497827fb3418b22338460a5d86370aa4",
+   "commits": [
+    {
+     "sha": "5df55d5f8f9cb53077b8e7f6f42f7ccc7c8306a2",
+     "patch_id": "4286bfdd311360b72402c830d615e77eeec9fadb"
+    },
+    {
+     "sha": "d96f885ce63520833266c461f12dccf2377c1861",
+     "patch_id": "0a97c48b319149ac3b3701afcf3610c66966edb0"
+    },
+    {
+     "sha": "209051b5a5a5771db46616bfd072e27ded78b4d0",
+     "patch_id": "d876bd2d129287a2e96fe2ff7c132cc2d09fdac4"
+    },
+    {
+     "sha": "14ad288d63f52f6a83c422cc2d773e6df5539488",
+     "patch_id": "aebe5aeaa66375af3bc9eb44dd9ea410e689d4c7"
+    },
+    {
+     "sha": "1ed42420497827fb3418b22338460a5d86370aa4",
+     "patch_id": "fa02cb205d126bde3a63b1fa0911bf2c260088a2"
+    }
+   ]
+  }
+ ]
+}

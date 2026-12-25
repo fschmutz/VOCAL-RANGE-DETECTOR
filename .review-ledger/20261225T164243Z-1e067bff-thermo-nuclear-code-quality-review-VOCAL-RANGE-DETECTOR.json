@@ -1,0 +1,40 @@
+{
+ "ts": "2026-12-25T16:42:43Z",
+ "skill": "thermo-nuclear-code-quality-review",
+ "session": "1e067bff-c64b-4eac-9098-23425b72730a",
+ "verdict": "fixed",
+ "findings_open": 0,
+ "report": "Independent agent on the staged diff: 0 blockers, 11 should-fix, 7 nits, re-checked one by one on the final commits. In-range ones fixed (false statements in AGENTS.md, redundant actionlint job, CI now scans the history, CLAUDE.md reduced to a pointer). Out of scope by decision: wiki-sync.sh and wiki.yml behind the template, no dependabot.yml, two hooks that read staged changes only (stated in ci.yml, fixed in the template first). Kept in the template's form: CLAUDE.md links AGENTS.md instead of importing it. Follow-up, not in this range: no test ties version.json, APP_VERSION and the sw.js list",
+ "reason": "",
+ "fallback": false,
+ "repos": [
+  {
+   "repo": "VOCAL-RANGE-DETECTOR",
+   "remote": "git@github.com:fschmutz/VOCAL-RANGE-DETECTOR.git",
+   "from": "48731bfed8b2576010b4e48dcc5214f5dac4c555",
+   "to": "1ed42420497827fb3418b22338460a5d86370aa4",
+   "commits": [
+    {
+     "sha": "5df55d5f8f9cb53077b8e7f6f42f7ccc7c8306a2",
+     "patch_id": "4286bfdd311360b72402c830d615e77eeec9fadb"
+    },
+    {
+     "sha": "d96f885ce63520833266c461f12dccf2377c1861",
+     "patch_id": "0a97c48b319149ac3b3701afcf3610c66966edb0"
+    },
+    {
+     "sha": "209051b5a5a5771db46616bfd072e27ded78b4d0",
+     "patch_id": "d876bd2d129287a2e96fe2ff7c132cc2d09fdac4"
+    },
+    {
+     "sha": "14ad288d63f52f6a83c422cc2d773e6df5539488",
+     "patch_id": "aebe5aeaa66375af3bc9eb44dd9ea410e689d4c7"
+    },
+    {
+     "sha": "1ed42420497827fb3418b22338460a5d86370aa4",
+     "patch_id": "fa02cb205d126bde3a63b1fa0911bf2c260088a2"
+    }
+   ]
+  }
+ ]
+}

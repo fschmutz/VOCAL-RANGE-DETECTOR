@@ -1,0 +1,40 @@
+{
+ "ts": "2026-12-25T16:42:42Z",
+ "skill": "security-audit",
+ "session": "1e067bff-c64b-4eac-9098-23425b72730a",
+ "verdict": "clean",
+ "findings_open": 0,
+ "report": "Focused pass on the final diff. ci.yml: pull_request trigger only, contents read, no persisted credentials, no untrusted expression in a run step, actions pinned by SHA, gitleaks tarball checked against its release digest. attribution-guard.sh, its suite and fixtures, lib.sh, attribution-guard.yml and gitleaks.toml are byte-identical to GITHUB-TEMPLATE 8d3bfcb (template records 20261224T011854Z-44ad05f1 and 20261224T205604Z-654e06cc). gitleaks over 22 commits: no leak",
+ "reason": "",
+ "fallback": false,
+ "repos": [
+  {
+   "repo": "VOCAL-RANGE-DETECTOR",
+   "remote": "git@github.com:fschmutz/VOCAL-RANGE-DETECTOR.git",
+   "from": "48731bfed8b2576010b4e48dcc5214f5dac4c555",
+   "to": "1ed42420497827fb3418b22338460a5d86370aa4",
+   "commits": [
+    {
+     "sha": "5df55d5f8f9cb53077b8e7f6f42f7ccc7c8306a2",
+     "patch_id": "4286bfdd311360b72402c830d615e77eeec9fadb"
+    },
+    {
+     "sha": "d96f885ce63520833266c461f12dccf2377c1861",
+     "patch_id": "0a97c48b319149ac3b3701afcf3610c66966edb0"
+    },
+    {
+     "sha": "209051b5a5a5771db46616bfd072e27ded78b4d0",
+     "patch_id": "d876bd2d129287a2e96fe2ff7c132cc2d09fdac4"
+    },
+    {
+     "sha": "14ad288d63f52f6a83c422cc2d773e6df5539488",
+     "patch_id": "aebe5aeaa66375af3bc9eb44dd9ea410e689d4c7"
+    },
+    {
+     "sha": "1ed42420497827fb3418b22338460a5d86370aa4",
+     "patch_id": "fa02cb205d126bde3a63b1fa0911bf2c260088a2"
+    }
+   ]
+  }
+ ]
+}
