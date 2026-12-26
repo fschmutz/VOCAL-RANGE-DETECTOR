@@ -1,0 +1,29 @@
+{
+ "ts": "2026-12-26T17:13:19Z",
+ "skill": "security-audit",
+ "session": "b3ad1fb0-ace3-4d02-9657-27839a09fa43",
+ "reader": "author",
+ "verdict": "clean",
+ "findings_open": 0,
+ "report": "no new origin, secret, storage key, HTML sink or dependency; the worker deletes only caches with this game's prefix and still answers GET requests only",
+ "reason": "",
+ "fallback": false,
+ "repos": [
+  {
+   "repo": "VOCAL-RANGE-DETECTOR",
+   "remote": "git@github.com:fschmutz/VOCAL-RANGE-DETECTOR.git",
+   "from": "639a229ac951b765aebbbe2ed441ea1feed9b10d",
+   "to": "a7396282eb7b17f6a392a08fca8d6e2a9a411fce",
+   "commits": [
+    {
+     "sha": "dc71c458190a8d4107f5b093aaec87e072846830",
+     "patch_id": "ec8641d37ca223eddbb6a72ce82d14cd2563c339"
+    },
+    {
+     "sha": "a7396282eb7b17f6a392a08fca8d6e2a9a411fce",
+     "patch_id": "9b16e9d4fd933e94023e0f578efaf3c6a4851b40"
+    }
+   ]
+  }
+ ]
+}
