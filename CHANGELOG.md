@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026.12.26.1
+
+An update of this app no longer empties the offline copy of the games on the same site: only its own old caches are deleted. **Reload latest version** loads the new build at once, leaves the games alone, and with no network opens the stored page again. An update no longer keeps files of the previous build from the browser's cache.
+
 ## 2026.12.18.1
 
 Self-links follow the repo rename to `VOCAL-RANGE-DETECTOR`: og:image/twitter:image no longer 404, canonical, og:url and the footer source link point at the real path.

@@ -1,4 +1,4 @@
-const CACHE = 'fach-v5';
+const CACHE = 'fach-2026.12.26.1';
 const SHELL = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const SHELL = [
   './js/classify.js',
   './js/i18n.js',
   './js/pitch-worklet.js',
+  './js/reload.js',
   './js/timbre.js',
   './js/version.js',
   './favicon.svg',
@@ -25,15 +26,21 @@ const SHELL = [
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())
+    /* `reload` skips the browser's own cache (Pages allows it 10 minutes): without it a
+       new CACHE could be filled with the files of the previous build, and keep them. */
+    caches.open(CACHE)
+      .then((c) => c.addAll(SHELL.map((path) => new Request(path, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    /* Every game of the site shares one origin, so keys() lists their caches too. */
+    caches.keys()
+      .then((keys) => keys.filter((k) => k.startsWith('fach-') && k !== CACHE))
+      .then((old) => Promise.all(old.map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
@@ -48,7 +55,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     caches.match(req).then((hit) => {
       if (hit) return hit;
-      return fetch(req).then((res) => {
+      return fetch(req, { cache: 'no-cache' }).then((res) => {
         if (res && res.ok && url.origin === self.location.origin) {
           const copy = res.clone();
           caches.open(CACHE).then((c) => c.put(req, copy));

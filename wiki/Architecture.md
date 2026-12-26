@@ -10,8 +10,9 @@ js/pitch-worklet.js McLeod NSDF + HPS snap + LPC F1/F2
 js/classify.js      range + tessitura + optional formant colour
 js/timbre.js        LPC, centroid, passaggio
 js/i18n.js          EN / FR
+js/reload.js        the reload button: latest build through the service worker
 js/version.js       APP_VERSION
-sw.js               cache fach-vN; version.json is never precached
+sw.js               cache fach-<version>, deletes only fach-*; version.json is never precached
 wiki/               source of truth → GitHub wiki, published by CI
 test/               node --test (no browser)
 ```

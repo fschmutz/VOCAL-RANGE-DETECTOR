@@ -187,6 +187,6 @@ that suggests a starting Fach from two sung notes.
 | -------------------- | --------------------------------------------------------------- |
 | `assets/`            | The README screenshot and the social card: update with the page |
 | `fonts/`             | The self-hosted woff2 fonts                                     |
-| `test/`              | `node --test` suites: the classifier, and the repository name   |
+| `test/`              | `node --test` suites: classifier, offline copy, repository name |
 | `scripts/`           | Wiki sync, and the attribution guard with its tests             |
 | `.github/workflows/` | `ci.yml` (the gate), `attribution-guard.yml` and `wiki.yml`     |

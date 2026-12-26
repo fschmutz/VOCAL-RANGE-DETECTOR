@@ -5,6 +5,7 @@ import {
 import { lpcFormants } from './timbre.js';
 import { detectLang, saveLang, t } from './i18n.js';
 import { APP_VERSION } from './version.js';
+import { reloadLatest } from './reload.js';
 
 const K_LOW = 36, K_HIGH = 84;
 const WHITE = [0, 2, 4, 5, 7, 9, 11];
@@ -490,22 +491,10 @@ function submitProfile() {
   showCapture();
 }
 
-async function hardReload() {
+function pressReload() {
   if (el.reloadBtn) el.reloadBtn.textContent = tr('reloadDone');
   if (el.reloadFoot) el.reloadFoot.textContent = tr('reloadDone');
-  try {
-    if ('serviceWorker' in navigator) {
-      const regs = await navigator.serviceWorker.getRegistrations();
-      await Promise.all(regs.map((r) => r.unregister()));
-    }
-    if (window.caches) {
-      const keys = await caches.keys();
-      await Promise.all(keys.map((k) => caches.delete(k)));
-    }
-  } catch (_) { /* still reload */ }
-  const u = new URL(location.href);
-  u.searchParams.set('v', APP_VERSION);
-  location.replace(u.toString());
+  return reloadLatest();
 }
 
 async function checkVersion() {
@@ -584,8 +573,8 @@ if (el.genderSeg) {
   });
 }
 if (el.profileGo) el.profileGo.addEventListener('click', submitProfile);
-if (el.reloadBtn) el.reloadBtn.addEventListener('click', hardReload);
-if (el.reloadFoot) el.reloadFoot.addEventListener('click', hardReload);
+if (el.reloadBtn) el.reloadBtn.addEventListener('click', pressReload);
+if (el.reloadFoot) el.reloadFoot.addEventListener('click', pressReload);
 el.langEn.addEventListener('click', () => { lang = 'en'; saveLang(lang); applyLang(); });
 el.langFr.addEventListener('click', () => { lang = 'fr'; saveLang(lang); applyLang(); });
 

@@ -2,7 +2,7 @@
 
 ## The page looks old / pitch feels wrong after an update
 
-The service worker caches the previous build. Tap **Reload latest version** in the footer, or hard-refresh (Chrome: Ctrl/Cmd-Shift-R). That unregisters the worker and fetches `version.json` with `no-store`.
+The service worker caches the previous build. Tap **Reload latest version** in the footer, or hard-refresh (Chrome: Ctrl/Cmd-Shift-R). The button fetches the latest build, stores it for offline use and reloads. With no network, the stored page opens again.
 
 ## Microphone never starts
 
