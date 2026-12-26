@@ -11,12 +11,12 @@ const CACHE = sw.match(/^const CACHE = '([^']+)';$/m)[1];
 /** Runs sw.js against stand-ins. `names` are the caches already on the origin. */
 function startWorker(names = []) {
   const handlers = {};
-  const seen = { added: [], asked: [], names: new Set(names) };
+  const seen = { added: [], asked: [], skipped: 0, names: new Set(names) };
   const cache = { addAll: async (requests) => { seen.added = requests; }, put: () => {} };
   runInNewContext(sw, {
     self: {
       addEventListener: (type, fn) => { handlers[type] = fn; },
-      skipWaiting: () => {},
+      skipWaiting: () => { seen.skipped++; },
       clients: { claim: () => {} },
       location: { origin: 'https://x.test' }
     },
@@ -54,6 +54,7 @@ test('every precached path exists', () => {
 test('what the service worker stores is never an unchecked copy of the browser cache', async () => {
   const { seen, run } = startWorker();
   await run('install');
+  assert.equal(seen.skipped, 1, 'the reload button waits for a build that takes over at once');
   assert.equal(seen.added.length, shell.size);
   for (const r of seen.added) assert.equal(r.cache, 'reload', `${r.url ?? r} may come from the browser cache`);
 
